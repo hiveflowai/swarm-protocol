@@ -5,7 +5,7 @@ import { createSwarmApp, cookies, bearer, OAuthServer } from '@swarmprotocol/ser
 import { SkillLibrary } from '@swarmprotocol/skills';
 
 export async function startFixture(opts = {}) {
-  const notes = new Map([['n1', { id: 'n1', text: 'hola' }]]);
+  const notes = new Map([['n1', { id: 'n1', text: 'hello' }]]);
   const sessions = new Map([['s-alice', { userId: 'alice', tenantId: 'acme', email: 'alice@example.com' }], ['s-bob', { userId: 'bob', tenantId: 'acme', email: 'bob@example.com' }]]);
   const tokens = new Map([
     ['t-agent', { userId: 'alice', tenantId: 'acme', tokenId: 'k1', approver: false }],
@@ -26,8 +26,8 @@ export async function startFixture(opts = {}) {
   const app = createSwarmApp({
     name: 'Fixture', version: '1.0.0', description: 'test app', tools, skills, oauth,
     approvalWaitMs: opts.approvalWaitMs || 3000,
-    ui: { sections: [{ id: 'home', label: 'Inicio' }, { id: 'notes', label: 'Notas' }] },
-    voice: { hint: 'Di "abre notas".', language: 'es' },
+    ui: { sections: [{ id: 'home', label: 'Home' }, { id: 'notes', label: 'Notes' }] },
+    voice: { hint: 'Say "open notes".', language: 'en' },
     auth: (req) => {
       const t = bearer(req);
       if (t && tokens.has(t)) return { ...tokens.get(t), via: 'token' };

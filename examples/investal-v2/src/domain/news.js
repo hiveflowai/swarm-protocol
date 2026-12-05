@@ -34,6 +34,7 @@ export function parseRss(xml, source) {
   return items;
 }
 
+// headline words for the sentiment score; the Spanish ones cover the El Financiero feed
 const POS = ['beat', 'beats', 'surge', 'surges', 'soar', 'soars', 'rally', 'rallies', 'jump', 'jumps', 'record', 'upgrade', 'upgraded', 'growth', 'profit', 'gains', 'rises', 'rise', 'bullish', 'strong', 'raises', 'hikes outlook', 'approval', 'sube', 'gana', 'récord', 'crece', 'alza'];
 const NEG = ['miss', 'misses', 'plunge', 'plunges', 'slump', 'tumble', 'tumbles', 'falls', 'fall', 'drop', 'drops', 'downgrade', 'downgraded', 'loss', 'losses', 'cut', 'cuts', 'lawsuit', 'probe', 'recession', 'bearish', 'weak', 'warns', 'layoffs', 'crash', 'fraud', 'baja', 'cae', 'pierde', 'caída', 'recorte'];
 export function sentiment(text) {
@@ -63,7 +64,7 @@ export async function news({ symbol, q, sources, limit = 40 } = {}) {
   const lists = await Promise.all([
     ...keys.map((k) => feed(FEEDS[k].url, FEEDS[k].name)),
     topic ? feed(`https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=en-US&gl=US&ceid=US:en`, 'Google News') : Promise.resolve([]),
-    topic ? feed(`https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=es-419&gl=MX&ceid=MX:es-419`, 'Google Noticias') : Promise.resolve([]),
+    topic ? feed(`https://news.google.com/rss/search?q=${encodeURIComponent(topic)}&hl=es-419&gl=MX&ceid=MX:es-419`, 'Google News (MX)') : Promise.resolve([]),
   ]);
   let all = lists.flat();
   if (topic) {
@@ -78,7 +79,7 @@ export async function news({ symbol, q, sources, limit = 40 } = {}) {
   return { topic: topic || null, mood: +mood.toFixed(2), items };
 }
 
-const NAMES = { 'GC=F': 'gold price', 'SI=F': 'silver price', 'CL=F': 'oil price', 'BTC-USD': 'bitcoin', 'ETH-USD': 'ethereum', 'SOL-USD': 'solana', '^GSPC': 'S&P 500', '^NDX': 'Nasdaq 100', 'USDMXN=X': 'peso dólar', 'USDJPY=X': 'yen dollar', 'EURUSD=X': 'euro dollar', SPY: 'S&P 500 SPY', GLD: 'gold GLD' };
+const NAMES = { 'GC=F': 'gold price', 'SI=F': 'silver price', 'CL=F': 'oil price', 'BTC-USD': 'bitcoin', 'ETH-USD': 'ethereum', 'SOL-USD': 'solana', '^GSPC': 'S&P 500', '^NDX': 'Nasdaq 100', 'USDMXN=X': 'peso dollar', 'USDJPY=X': 'yen dollar', 'EURUSD=X': 'euro dollar', SPY: 'S&P 500 SPY', GLD: 'gold GLD' };
 export function symbolTopic(symbol) {
   const s = String(symbol).toUpperCase();
   if (NAMES[s]) return NAMES[s];

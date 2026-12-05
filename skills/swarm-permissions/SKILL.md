@@ -1,6 +1,6 @@
 ---
 name: swarm-permissions
-description: The Swarm permission model ("la manita") — tool levels, allow once / always / deny, who may approve, never by voice, critical actions, and the hash-chained audit log. Use it when defining tools, answering an approval, building a hub that approves, or explaining to a user why an action asked.
+description: The Swarm permission model — tool levels, allow once / always / deny, who may approve, never by voice, critical actions, and the hash-chained audit log. Use it when defining tools, answering an approval, building a hub that approves, or explaining to a user why an action asked.
 license: Apache-2.0
 metadata:
   swarm.kind: protocol
@@ -28,7 +28,7 @@ Each tool declares its level with `defineTool({ level })`. `readOnly: true` mean
 
 ## The card
 
-When a call needs permission, every open screen of that person gets a card: "La voz quiere: Enviar correo (to: x@y.z)" with **Permitir una vez**, **Permitir siempre** (not for critical) and **Denegar**. The call waits up to 120 s. If no screen is open and no hub that may approve is listening, the call is refused at once with `no_screen_to_approve` — it never hangs.
+When a call needs permission, every open screen of that person gets a card: "The voice wants to: Send email (to: x@y.z)" with **Allow once**, **Allow always** (not for critical) and **Deny**. The texts are English by default; pass `strings` to `startSwarmPage`/`createConsent` to localize them. The call waits up to 120 s. If no screen is open and no hub that may approve is listening, the call is refused at once with `no_screen_to_approve` — it never hangs.
 
 ## Who may approve
 
@@ -39,7 +39,7 @@ When a call needs permission, every open screen of that person gets a card: "La 
 
 ## Never by voice
 
-Tools tagged `delete`, `credentials` or `billing` are refused to the voice (`403 not_by_voice`) even if the person set them to "allow". The voice must say: "eso se hace en la pantalla". The voice never even sees them in its tool list.
+Tools tagged `delete`, `credentials` or `billing` are refused to the voice (`403 not_by_voice`) even if the person set them to "allow". The voice must say: "that is done on the screen". The voice never even sees them in its tool list.
 
 ## Changing settings
 
@@ -56,7 +56,7 @@ defineTool({
   name: 'invoice_pay', level: 'critical', tags: ['billing'],
   description: 'Pay an invoice',
   input: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
-  summarize: (a) => `Pagar la factura ${a.id}`,     // the line on the card
+  summarize: (a) => `Pay invoice ${a.id}`,     // the line on the card
   handler: (ctx, a) => billing.pay(a.id),
 });
 ```

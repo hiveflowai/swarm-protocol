@@ -15,8 +15,8 @@ const contextFn = async () => ({ hourUtc: 15, rsi: 50, aboveSma50: true, newsMoo
 const llm = mockProvider({ script: (messages, tools) => {
   const last = messages.at(-1);
   if (tools.length && last.role === 'user') return { calls: [{ name: 'sim_portfolio' }] };
-  if (last.role === 'tool') return { text: 'Tienes 1,000,000 USD de efectivo.' };
-  return { text: 'El RSI mide la fuerza del movimiento reciente (mock).' };
+  if (last.role === 'tool') return { text: 'You have 1,000,000 USD in cash.' };
+  return { text: 'RSI measures the strength of the recent move (mock).' };
 } });
 
 let app; let server; let base; let alice; let bob;
@@ -69,7 +69,7 @@ test('market data, analysis, options and news through the ported domain', async 
 });
 
 test('simulator: a person trades directly; an agent needs the card; the voice cannot reset', async () => {
-  let r = await call(alice, 'sim_order', { symbol: 'AAPL', side: 'buy', qty: 10, stopLoss: 180, note: 'prueba' });
+  let r = await call(alice, 'sim_order', { symbol: 'AAPL', side: 'buy', qty: 10, stopLoss: 180, note: 'test' });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   const pf = (await call(alice, 'sim_portfolio')).body;
   assert.equal(pf.positions.find((p) => p.symbol === 'AAPL').qty, 10);
@@ -88,15 +88,15 @@ test('simulator: a person trades directly; an agent needs the card; the voice ca
 });
 
 test('coach reviews a closed trade and writes the lesson into the Swarm brain', async () => {
-  await call(alice, 'sim_order', { symbol: 'MSFT', side: 'buy', qty: 5, note: 'entrada de prueba' });
+  await call(alice, 'sim_order', { symbol: 'MSFT', side: 'buy', qty: 5, note: 'test entry' });
   const r = await call(alice, 'sim_order', { symbol: 'MSFT', side: 'sell', qty: 5 });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   let lessons = [];
   for (let i = 0; i < 40 && !lessons.length; i++) { await new Promise((ok) => setTimeout(ok, 50)); lessons = (await call(alice, 'coach_lessons')).body; }
   assert.ok(lessons.length > 0, 'a lesson was written');
-  const note = (await call(alice, 'brain_read', { slug: 'lecciones' })).body;
-  assert.match(note.body, /Calificación/);
-  const other = await call(bob, 'brain_search', { q: 'Calificación' });
+  const note = (await call(alice, 'brain_read', { slug: 'lessons' })).body;
+  assert.match(note.body, /Grade/);
+  const other = await call(bob, 'brain_search', { q: 'Grade' });
   assert.equal(other.body.length, 0, 'another organization does not see it');
 });
 
@@ -110,9 +110,9 @@ test('backtest runs on candles and is saved per organization', async () => {
 });
 
 test('tutor and agent use the configured model (mock here); settings choose Claude or GPT per organization', async () => {
-  const t = await call(alice, 'tutor_ask', { question: '¿qué es el RSI?' });
+  const t = await call(alice, 'tutor_ask', { question: 'what is RSI?' });
   assert.match(t.body.text, /RSI/);
-  const a = await call(alice, 'agent_ask', { text: '¿cuánto efectivo tengo?' });
+  const a = await call(alice, 'agent_ask', { text: 'how much cash do I have?' });
   assert.equal(a.status, 200, JSON.stringify(a.body));
   assert.deepEqual(a.body.steps.map((s) => s.tool), ['sim_portfolio']);
   const s = await (await fetch(`${base}/api/settings`, { headers: H(alice) })).json();

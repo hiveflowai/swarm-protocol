@@ -1,7 +1,7 @@
 {
   "name": "@swarmprotocol/permissions",
   "version": "0.1.0",
-  "description": "Swarm Protocol permissions (the 'manita'): levels, allow once / always / deny, who acted, who may approve, voice blacklist, and a hash-chained audit log.",
+  "description": "Swarm Protocol permissions: levels, allow once / always / deny, who acted, who may approve, voice blacklist, and a hash-chained audit log.",
   "type": "module",
   "exports": {
     ".": "./src/index.js",

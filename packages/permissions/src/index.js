@@ -1,5 +1,5 @@
-// The "manita": what an AI (voice or agent) may do on a person's behalf, the card that asks
-// "Permitir una vez / Permitir siempre / Denegar", who may answer it, and the audit log.
+// The permission hand: what an AI (voice or agent) may do on a person's behalf, the card that asks
+// "Allow once / Allow always / Deny", who may answer it, and the audit log.
 import {
   LEVELS, VALUES, DECISIONS, VIAS, VOICE_BLACKLIST, LEVEL_DEFAULTS,
   SwarmError, canonicalJson, sha256Hex, randomId,
@@ -53,7 +53,7 @@ export class Permissions {
   meta(key) {
     const m = this.registry.get(key);
     if (m) return m;
-    if (key.startsWith('ui:')) return { key, level: 'sensitive', label: `Pantalla: ${key.slice(3)}`, tags: ['ui'] };
+    if (key.startsWith('ui:')) return { key, level: 'sensitive', label: `Screen: ${key.slice(3)}`, tags: ['ui'] };
     return { key, level: 'free', label: key, tags: [] };
   }
 

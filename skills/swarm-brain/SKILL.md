@@ -16,7 +16,7 @@ metadata:
 - One brain per organization. Notes with `visibility: org` are seen by everyone in it.
 - Each person can have `visibility: private` notes: their personal brain, connected. Only the owner sees, edits or deletes them.
 - A note is markdown with YAML frontmatter (`title`, `tags`, `visibility`, `owner`, `updated`). Links are `[[Note name]]`, `[[name#section]]` or `[[name|alias]]`.
-- Slugs are folder-like: `clientes/acme`. They are normalized (no accents, lower case) and cannot climb out of the brain.
+- Slugs are folder-like: `clients/acme`. They are normalized (no accents, lower case) and cannot climb out of the brain.
 
 ## Tools
 

@@ -18,7 +18,7 @@ An app speaks Swarm Protocol when an AI can do in it what a person does, and the
 | Piece | Skill | What it gives |
 |---|---|---|
 | Skills | `swarm-skills` | All documentation as SKILL.md folders (this file is one) |
-| Permissions | `swarm-permissions` | The "manita": allow once / always / deny, never by voice, audit log |
+| Permissions | `swarm-permissions` | Allow once / always / deny, never by voice, audit log |
 | Apps | `swarm-apps` | One tool pipeline for MCP + REST, and control of the user's open screen |
 | Voice | `swarm-voice` | Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract |
 | Brain | `swarm-brain` | One markdown brain per organization, private notes per person |
@@ -44,7 +44,7 @@ const app = createSwarmApp({
   name: 'Notes',
   auth: (req) => mySession(req),           // { userId, tenantId, via: 'session' | 'token', approver }
   tools: [defineTool({ name: 'notes_list', readOnly: true, description: 'List notes', handler: () => db.notes() })],
-  ui: { sections: [{ id: 'home', label: 'Inicio' }] },
+  ui: { sections: [{ id: 'home', label: 'Home' }] },
 });
 http.createServer(app.handle).listen(3000);
 ```

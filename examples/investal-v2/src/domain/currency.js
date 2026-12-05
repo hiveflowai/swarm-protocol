@@ -4,11 +4,11 @@
 // dollar), crypto pair (BTC-USD), Polymarket (USDC). Indices are points, not money.
 
 export const NAMES = {
-  USD: 'dólares estadounidenses', MXN: 'pesos mexicanos', EUR: 'euros', GBP: 'libras esterlinas', GBp: 'peniques (centavos de libra)',
-  JPY: 'yenes', CAD: 'dólares canadienses', CHF: 'francos suizos', AUD: 'dólares australianos', BRL: 'reales brasileños',
-  CNY: 'yuanes', HKD: 'dólares de Hong Kong', INR: 'rupias', KRW: 'wones', ARS: 'pesos argentinos', CLP: 'pesos chilenos',
-  COP: 'pesos colombianos', PEN: 'soles', USDT: 'USDT (dólar digital)', USDC: 'USDC (dólar digital)', ILA: 'agorot (centavos de shékel)',
-  ZAc: 'centavos de rand',
+  USD: 'US dollars', MXN: 'Mexican pesos', EUR: 'euros', GBP: 'British pounds', GBp: 'pence (hundredths of a pound)',
+  JPY: 'Japanese yen', CAD: 'Canadian dollars', CHF: 'Swiss francs', AUD: 'Australian dollars', BRL: 'Brazilian reais',
+  CNY: 'Chinese yuan', HKD: 'Hong Kong dollars', INR: 'Indian rupees', KRW: 'South Korean won', ARS: 'Argentine pesos', CLP: 'Chilean pesos',
+  COP: 'Colombian pesos', PEN: 'Peruvian soles', USDT: 'USDT (digital dollar)', USDC: 'USDC (digital dollar)', ILA: 'agorot (hundredths of a shekel)',
+  ZAc: 'South African cents',
 };
 
 // Yahoo exchange suffix → currency
@@ -47,7 +47,7 @@ export function baseOf(symbol) {
 
 export const currencyName = (code) => NAMES[code] || code;
 
-/** "1,234.50 MXN", "17.2310 MXN por USD", "5,900.12 puntos". */
+/** "1,234.50 MXN", "17.2310 MXN per USD", "5,900.12 points". */
 export function priceText(n, { symbol, currency, kind } = {}) {
   if (n == null || !Number.isFinite(Number(n))) return '—';
   n = Number(n);
@@ -55,8 +55,8 @@ export function priceText(n, { symbol, currency, kind } = {}) {
   const s = String(symbol || '').toUpperCase();
   kind = kind || (s.startsWith('^') ? 'index' : s.endsWith('=X') ? 'fx' : '');
   const cur = currency || currencyOf(symbol);
-  if (kind === 'index') return `${v} puntos`;
-  if (kind === 'fx') { const b = baseOf(symbol); return b ? `${v} ${cur} por ${b}` : `${v} ${cur}`; }
+  if (kind === 'index') return `${v} points`;
+  if (kind === 'fx') { const b = baseOf(symbol); return b ? `${v} ${cur} per ${b}` : `${v} ${cur}`; }
   return `${v} ${cur}`;
 }
 

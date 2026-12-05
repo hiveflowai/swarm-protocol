@@ -42,14 +42,16 @@ const voice = createVoice({ ui: swarm.ui, sdk: { vapi: Vapi, elevenlabs: Convers
 await voice.start('vapi');      // or 'elevenlabs', 'openai', 'browser'
 ```
 
-`ui_*` verbs run directly on the page (instant). Other tools go to `/api/tools/<name>` as actor `voice`, so permissions and never-by-voice apply. Tools slower than 6 s answer "working on it" and report a RESULTADO later.
+`ui_*` verbs run directly on the page (instant). Other tools go to `/api/tools/<name>` as actor `voice`, so permissions and never-by-voice apply. Tools slower than 6 s answer "working on it" and report a RESULT later.
+
+Every text the voice hears or says is English by default. Localize it: `createVoice({ strings })` (merged over `DEFAULT_VOICE_STRINGS`) in the page, and `voicePlugin({ language: 'es-MX' })` on the server so the voice speaks that language. `extraPrompt` adds to the voice prompt; `prompt` replaces it.
 
 ## How the voice behaves
 
 - Short: one or two sentences.
 - Never by voice: delete, credentials, billing. It says it must be done on screen.
-- A delicate action shows a card: "te pido permiso en la pantalla", then waits.
-- Messages arrive while it talks: **RESULTADO** (a tool finished), **AVANCE** (an agent is working), **RESPUESTA** (an agent replied), **PERMISO** (a card is waiting). They are queued while the voice speaks and told in order after the sentence ends.
+- A delicate action shows a card: "I'm asking for permission on your screen", then waits.
+- Messages arrive while it talks: **RESULT** (a tool finished), **PROGRESS** (an agent is working), **ANSWER** (an agent replied), **PERMISSION** (a card is waiting). They are queued while the voice speaks and told in order after the sentence ends.
 
 ## Minutes
 

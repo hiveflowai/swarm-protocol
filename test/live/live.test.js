@@ -1,5 +1,5 @@
 // Live checks against real services. Opt in: npm run test:live (SWARM_LIVE=1).
-// Keys are read from the environment or ~/.panal and never printed.
+// Keys are read from the environment (VAPI_PUBLIC_KEY, ELEVENLABS_API_KEY) and never printed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,7 +14,6 @@ import { createInvestal, listen } from '../../examples/investal-v2/src/app.js';
 const LIVE = process.env.SWARM_LIVE === '1';
 const has = (bin) => { try { execFileSync('which', [bin], { stdio: 'ignore' }); return true; } catch { return false; } };
 const claude = process.env.CLAUDE_BIN || (fs.existsSync(path.join(os.homedir(), '.local/bin/claude')) ? path.join(os.homedir(), '.local/bin/claude') : 'claude');
-const readKey = (f) => { try { return fs.readFileSync(path.join(os.homedir(), f), 'utf8').trim(); } catch { return ''; } };
 
 test('Claude CLI answers through the swarm-llm provider', { skip: !LIVE || !has(claude) && 'no claude CLI' }, async () => {
   const llm = createLLM({ provider: 'claude-cli', bin: claude });
@@ -22,12 +21,12 @@ test('Claude CLI answers through the swarm-llm provider', { skip: !LIVE || !has(
   assert.match(r.text, /PONG/i);
 });
 
-test('Claude Code, as a real MCP client, uses a Swarm app: reads, writes, and the manita stops a delete', { skip: !LIVE || !has(claude) && 'no claude CLI' }, async () => {
+test('Claude Code, as a real MCP client, uses a Swarm app: reads, writes, and the permission card stops a delete', { skip: !LIVE || !has(claude) && 'no claude CLI' }, async () => {
   const f = await startFixture({ approvalWaitMs: 2000 });
   try {
     const llm = createLLM({ provider: 'claude-cli', bin: claude, mcp: { url: `${f.base}/mcp`, headers: { authorization: 'Bearer t-agent' } } });
-    const out = await runAgent({ llm, app: f.app, ctx: { userId: 'alice', tenantId: 'acme', via: 'token' }, prompt: 'Using the app tools: list the notes, then create a note with id "live-test" and text "hola desde claude", then try to delete the note "n1". Report briefly what happened with each step.' });
-    assert.equal(f.notes.get('live-test')?.text, 'hola desde claude', `Claude did not write the note. Said: ${out.text.slice(0, 400)}`);
+    const out = await runAgent({ llm, app: f.app, ctx: { userId: 'alice', tenantId: 'acme', via: 'token' }, prompt: 'Using the app tools: list the notes, then create a note with id "live-test" and text "hello from claude", then try to delete the note "n1". Report briefly what happened with each step.' });
+    assert.equal(f.notes.get('live-test')?.text, 'hello from claude', `Claude did not write the note. Said: ${out.text.slice(0, 400)}`);
     assert.ok(f.notes.has('n1'), 'the delete must not run without the person');
     const audit = f.app.audit.list('acme', { limit: 50 });
     assert.ok(audit.some((e) => e.action === 'note_write' && e.actor === 'agent' && e.result === 'ok'));
@@ -50,16 +49,16 @@ test('Investal v2 with real market data (Yahoo) and the Claude CLI tutor', { ski
     const o = await call('sim_order', { symbol: 'AAPL', side: 'buy', qty: 1 });
     assert.ok(o.status === 'filled' || o.order?.status === 'filled' || o.id, JSON.stringify(o).slice(0, 300));
     if (has(claude)) {
-      const t = await call('tutor_ask', { question: '¿Qué es el RSI? En una frase.' });
+      const t = await call('tutor_ask', { question: 'What is RSI? In one sentence.' });
       assert.equal(t.by, 'claude', JSON.stringify(t).slice(0, 200));
-      assert.match(t.text, /RSI|fuerza|sobrecompra/i);
+      assert.match(t.text, /RSI|strength|overbought/i);
     }
   } finally { server.closeAllConnections?.(); server.close(); app.close(); }
 });
 
 test('voice SDKs load in a real browser and the Vapi key is configured (no call is started)', { skip: !LIVE && 'live only' }, async () => {
-  const vapiKey = process.env.VAPI_PUBLIC_KEY || (() => { try { return JSON.parse(readKey('.panal/vapi.json')).publicKey; } catch { return ''; } })();
-  const xi = process.env.ELEVENLABS_API_KEY || readKey('.panal/elevenlabs.key');
+  const vapiKey = process.env.VAPI_PUBLIC_KEY || '';
+  const xi = process.env.ELEVENLABS_API_KEY || '';
   const app = createInvestal({ devLogin: true, voice: { ...(vapiKey ? { vapi: { publicKey: vapiKey } } : {}) } });
   const server = await listen(app, { port: 0 });
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -81,6 +80,6 @@ test('voice SDKs load in a real browser and the Vapi key is configured (no call 
     assert.equal(r.vapi, true);
     assert.equal(r.eleven, true);
     if (vapiKey) { assert.ok(r.providers.includes('vapi')); assert.equal(r.keyShape, true); assert.ok(r.tools > 40); }
-    if (!xi) test.diagnostic?.('ElevenLabs: no key on this machine (~/.panal/elevenlabs.key is empty); token minting covered by mocks only');
+    if (!xi) test.diagnostic?.('ElevenLabs: no ELEVENLABS_API_KEY set; token minting covered by mocks only');
   } finally { await browser.close(); server.closeAllConnections?.(); server.close(); app.close(); }
 });

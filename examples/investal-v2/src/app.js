@@ -1,4 +1,5 @@
-// Investal v2: the same trading domain as v1 (copied unchanged into src/domain), on Swarm Protocol.
+// Investal v2: the same trading domain as v1 (v1's domain logic in src/domain, ported as-is and
+// translated to English), on Swarm Protocol.
 // v1 wrote its own MCP server, REST layer, permissions, activity log, UI relay, voice wiring, OAuth
 // and brain (~3,000 lines). v2 gets all of that from the framework and keeps only:
 //   - the domain (market, indicators, analysis, options, backtest, simulator, coach, tutor, news);
@@ -17,7 +18,7 @@ import { Brain, MemoryNotes, FolderNotes, brainPlugin, slugify } from '@swarmpro
 import { voicePlugin, VoiceMeter } from '@swarmprotocol/voice';
 import { createLLM, runAgent, PROVIDERS } from '@swarmprotocol/llm';
 import { openDb, id, now } from './domain/db.js';
-import { buildTools, TABS } from './domain/tools.js';
+import { buildTools } from './domain/tools.js';
 import { RISK } from './domain/risk.js';
 import { Sim } from './domain/sim.js';
 import { Coach } from './domain/coach.js';
@@ -31,7 +32,7 @@ const WEB = path.join(HERE, '..', 'web');
 const ROOT = path.join(HERE, '..', '..', '..');
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
-/** v1 tools that v2 serves as they are (domain code unchanged). */
+/** v1 tools that v2 serves as they are (v1's domain logic, ported as-is). */
 export const PORTED = [
   'market_quote', 'market_candles', 'market_search', 'market_overview', 'market_analyze', 'market_explain', 'instrument_info', 'asset_classes', 'options_chain',
   'news', 'polymarket_list', 'polymarket_market',
@@ -45,17 +46,17 @@ export const PORTED = [
 const TAGS = { watchlist_clear: ['delete'], sim_reset: ['delete'], coach_remove_rule: ['delete'], watchlist_remove: [] };
 
 export const SECTIONS = [
-  { id: 'inicio', label: 'Inicio', description: 'resumen: cuenta, watchlist y lecciones' },
-  { id: 'mercados', label: 'Mercados', description: 'panorama y watchlist con precios' },
-  { id: 'grafica', label: 'Gráfica', description: 'velas de un símbolo con indicadores y análisis' },
-  { id: 'noticias', label: 'Noticias', description: 'noticias con sentimiento, por símbolo o tema' },
-  { id: 'polymarket', label: 'Polymarket', description: 'mercados de predicción' },
-  { id: 'simulador', label: 'Simulador', description: 'cuenta de 1,000,000 USD: órdenes, posiciones, operaciones' },
-  { id: 'algoritmos', label: 'Algoritmos', description: 'backtests de estrategias' },
-  { id: 'coach', label: 'Coach', description: 'lecciones y reglas del trader' },
-  { id: 'aprender', label: 'Aprender', description: 'glosario, ruta y tutor' },
-  { id: 'cerebro', label: 'Cerebro', description: 'notas de la organización y personales' },
-  { id: 'ajustes', label: 'Ajustes', description: 'IA, voz, permisos, conexiones y bitácora' },
+  { id: 'home', label: 'Home', description: 'summary: account, watchlist and lessons' },
+  { id: 'markets', label: 'Markets', description: 'overview and watchlist with prices' },
+  { id: 'chart', label: 'Chart', description: 'candles of a symbol with indicators and analysis' },
+  { id: 'news', label: 'News', description: 'news with sentiment, by symbol or topic' },
+  { id: 'polymarket', label: 'Polymarket', description: 'prediction markets' },
+  { id: 'simulator', label: 'Simulator', description: '1,000,000 USD account: orders, positions, trades' },
+  { id: 'algorithms', label: 'Algorithms', description: 'strategy backtests' },
+  { id: 'coach', label: 'Coach', description: 'the trader\'s lessons and rules' },
+  { id: 'learn', label: 'Learn', description: 'glossary, learning path and tutor' },
+  { id: 'brain', label: 'Brain', description: 'organization and personal notes' },
+  { id: 'settings', label: 'Settings', description: 'AI, voice, permissions, connections and audit log' },
 ];
 
 /** The coach and the tutor of v1 talk to "the brain"; this adapter gives them the Swarm brain. */
@@ -63,11 +64,11 @@ function brainAdapter(brain) {
   return {
     profile(ctx) {
       const parts = [];
-      for (const slug of ['perfil', 'memorias']) { try { parts.push(brain.read(ctx, slug).body.trim()); } catch { /* not yet */ } }
-      return parts.join('\n').slice(0, 4000) || '(sin memorias todavía)';
+      for (const slug of ['profile', 'memories']) { try { parts.push(brain.read(ctx, slug).body.trim()); } catch { /* not yet */ } }
+      return parts.join('\n').slice(0, 4000) || '(no memories yet)';
     },
     append(ctx, file, text) { const name = String(file).replace(/\.md$/i, ''); return brain.write(ctx, { slug: slugify(name), title: name, body: text, append: true }); },
-    remember(ctx, { kind = 'hecho', text, source }) { return brain.write(ctx, { slug: 'memorias', title: 'Memorias', body: `- [${kind}] ${text}${source ? ` (${source})` : ''}`, append: true }); },
+    remember(ctx, { kind = 'fact', text, source }) { return brain.write(ctx, { slug: 'memories', title: 'Memories', body: `- [${kind}] ${text}${source ? ` (${source})` : ''}`, append: true }); },
   };
 }
 
@@ -120,17 +121,17 @@ export function createInvestal(o = {}) {
   // the chart is a custom UI verb: the page draws it; the tool just moves the user's screen
   tools.push(defineTool({
     name: 'chart_control', level: 'write', label: RISK.chart_control.label, instant: true,
-    description: 'Maneja la gráfica abierta del usuario: symbol, interval (1d, 1h, 1wk…), type (candles o line) e indicadores (sma20, sma50, ema20, bollinger, rsi). Abre la pestaña Gráfica si hace falta.',
+    description: 'Controls the user\'s open chart: symbol, interval (1d, 1h, 1wk…), type (candles or line) and indicators (sma20, sma50, ema20, bollinger, rsi). Opens the Chart tab if needed.',
     input: { type: 'object', properties: { symbol: { type: 'string' }, interval: { type: 'string', enum: ['5m', '15m', '1h', '1d', '1wk', '1mo'] }, type: { type: 'string', enum: ['candles', 'line'] }, indicators: { type: 'array', items: { type: 'string', enum: ['sma20', 'sma50', 'ema20', 'bollinger', 'rsi'] } }, device: { type: 'string' } }, additionalProperties: false },
     handler: (ctx, a) => { const { device, ...args } = a; return app.relay.request(ctx, 'chart', args, { device }); },
   }));
   tools.push(defineTool({
-    name: 'agent_ask', level: 'write', label: 'Preguntarle al agente de Investal',
-    description: 'Le pide algo al agente de Investal (Claude o GPT según Ajustes), que usa las mismas herramientas con los permisos del usuario. Úsalo para tareas de varios pasos.',
+    name: 'agent_ask', level: 'write', label: 'Ask the Investal agent',
+    description: 'Asks the Investal agent (Claude or GPT, as chosen in Settings) for something; it uses the same tools with the user\'s permissions. Use it for multi-step tasks.',
     input: { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: 4000 } }, additionalProperties: false },
     handler: async (ctx, a) => {
       const m = llmFor(ctx);
-      if (!m) throw new SwarmError(400, 'no_llm', 'no hay modelo configurado: elige Claude o GPT en Ajustes');
+      if (!m) throw new SwarmError(400, 'no_llm', 'no model configured: pick Claude or GPT in Settings');
       const r = await runAgent({ llm: m, app, ctx: { ...ctx, actor: 'agent', agentId: 'investal-agent' }, prompt: a.text, maxSteps: 10, tools: (t) => !['agent_ask', 'approval_decide', 'permission_set', 'approvals_pending'].includes(t.name) });
       return { text: r.text, steps: r.steps.map((s) => ({ tool: s.name, error: s.isError })) };
     },
@@ -160,19 +161,19 @@ export function createInvestal(o = {}) {
   };
   function signIn(email, name) {
     const e = String(email || '').trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new SwarmError(400, 'bad_email', 'correo inválido');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new SwarmError(400, 'bad_email', 'invalid e-mail');
     let u = db.get('SELECT * FROM users WHERE email = ?', e);
     let tenantId;
     if (!u) {
       const uid = id('u_');
       tenantId = id('t_');
       db.tx(() => {
-        db.run('INSERT INTO users (id, email, name, level, created_at) VALUES (?,?,?,?,?)', uid, e, String(name || e.split('@')[0]).slice(0, 60), 'novato', now());
+        db.run('INSERT INTO users (id, email, name, level, created_at) VALUES (?,?,?,?,?)', uid, e, String(name || e.split('@')[0]).slice(0, 60), 'beginner', now());
         db.run('INSERT INTO tenants (id, name, created_at) VALUES (?,?,?)', tenantId, `${String(name || e.split('@')[0]).slice(0, 40)} (org)`, now());
         db.run('INSERT INTO memberships (tenant_id, user_id, role) VALUES (?,?,?)', tenantId, uid, 'owner');
       });
       u = db.get('SELECT * FROM users WHERE id = ?', uid);
-      brain.write({ userId: uid, tenantId, actor: 'user' }, { slug: 'inicio', title: 'Inicio', body: 'El cerebro de la organización. Notas enlazadas con [[Lecciones]], [[Mis reglas]] y [[Memorias]].' });
+      brain.write({ userId: uid, tenantId, actor: 'user' }, { slug: 'home', title: 'Home', body: 'The organization\'s brain. Notes linked with [[Lessons]], [[My rules]] and [[Memories]].' });
     } else tenantId = db.get('SELECT tenant_id FROM memberships WHERE user_id = ? ORDER BY role DESC LIMIT 1', u.id).tenant_id;
     const sid = crypto.randomBytes(24).toString('base64url');
     db.run('INSERT INTO sessions (id_hash, user_id, tenant_id, exp) VALUES (?,?,?,?)', sha(sid), u.id, tenantId, now() + SESSION_MS);
@@ -181,24 +182,24 @@ export function createInvestal(o = {}) {
 
   const voiceProviders = { ...(o.voice || {}) };
   const voice = voicePlugin({
-    providers: voiceProviders, default: o.voiceDefault || Object.keys(voiceProviders)[0] || 'browser', language: 'es',
+    providers: voiceProviders, default: o.voiceDefault || Object.keys(voiceProviders)[0] || 'browser',
     meter: o.voiceMeter || new VoiceMeter({ creditsPerMinute: 0.15, budget: () => o.voiceBudget ?? 30 }),
     enabled: (ctx) => (db.get('SELECT voice_on FROM v2_settings WHERE tenant_id = ?', ctx.tenantId)?.voice_on ?? 1) === 1,
-    extraPrompt: () => 'Eres la voz de Investal, una app para aprender a invertir con un simulador de 1,000,000 USD (dinero ficticio). Para la gráfica usa chart_control. Para preguntas de trading usa tutor_ask o market_analyze.',
+    extraPrompt: () => 'Investal is an app for learning to invest with a 1,000,000 USD simulator (paper money). For the chart use chart_control. For trading questions use tutor_ask or market_analyze.',
     skipTools: ['agent_ask', 'market_candles'],
   });
 
   app = createSwarmApp({
     name: 'Investal', version: '2.0.0', title: 'Investal v2',
-    description: 'Aprende a invertir: mercados, gráficas, noticias, simulador de 1,000,000 USD, backtests, coach y tutor',
-    instructions: 'Investal: app para aprender a invertir con dinero ficticio. Datos reales de mercado (Yahoo, Binance, Polymarket), simulador de 1,000,000 USD, backtests, coach que revisa cada operación y tutor. Los precios vienen en la moneda de cada instrumento.',
+    description: 'Learn to invest: markets, charts, news, a 1,000,000 USD simulator, backtests, coach and tutor',
+    instructions: 'Investal: an app for learning to invest with paper money. Real market data (Yahoo, Binance, Polymarket), a 1,000,000 USD simulator, backtests, a coach that reviews every trade, and a tutor. Prices come in each instrument\'s currency.',
     publicUrl: o.publicUrl,
     tools, skills, appSkill: 'app-investal',
     store, oauth: new OAuthServer({ appName: 'Investal', db: o.dbFile ? o.dbFile.replace(/(\.db)?$/, '.oauth.db') : ':memory:' }),
     auth: (req) => byToken(req) || who(req),
     currentUser: who, loginUrl: '/login',
     ui: { sections: SECTIONS, ops: ['chart'], transport: ['server', 'embed'] },
-    voice: { hint: 'Di "abre el simulador", "muéstrame la gráfica de oro" o "¿qué es el RSI?".', language: 'es' },
+    voice: { hint: 'Say "open the simulator", "show me the gold chart" or "what is RSI?".' },
     plugins: [voice, brainPlugin(brain), {
       name: 'investal',
       routes: (req, res, url) => routes(req, res, url),
@@ -224,7 +225,7 @@ export function createInvestal(o = {}) {
     }
     if (p.startsWith('/api/me') || p.startsWith('/api/tokens') || p.startsWith('/api/settings')) {
       const me = who(req);
-      if (!me) return send(res, 401, { error: 'inicia sesión', code: 'unauthenticated' });
+      if (!me) return send(res, 401, { error: 'sign in first', code: 'unauthenticated' });
       if (req.method !== 'GET' && !sameOrigin(req)) return send(res, 403, { error: 'cross-site', code: 'csrf' });
       if (p === '/api/me') return send(res, 200, me);
       if (p === '/api/tokens' && req.method === 'GET') return send(res, 200, db.all('SELECT id, name, approver, created_at, last_used FROM api_tokens WHERE user_id = ? AND tenant_id = ?', me.userId, me.tenantId).map((r) => ({ ...r, approver: !!r.approver })));
@@ -232,7 +233,7 @@ export function createInvestal(o = {}) {
         const b = await readBody(req, 4e3);
         const token = `inv_${crypto.randomBytes(24).toString('base64url')}`;
         const tid = id('tok_');
-        db.run('INSERT INTO api_tokens (id, tenant_id, user_id, name, token_hash, created_at, approver) VALUES (?,?,?,?,?,?,?)', tid, me.tenantId, me.userId, String(b.name || 'agente').slice(0, 60), sha(token), now(), b.approver ? 1 : 0);
+        db.run('INSERT INTO api_tokens (id, tenant_id, user_id, name, token_hash, created_at, approver) VALUES (?,?,?,?,?,?,?)', tid, me.tenantId, me.userId, String(b.name || 'agent').slice(0, 60), sha(token), now(), b.approver ? 1 : 0);
         await app.audit.log({ ...me, actor: 'user' }, { kind: 'auth', action: 'token_create', detail: { name: b.name, approver: !!b.approver } });
         return send(res, 200, { id: tid, token, approver: !!b.approver });
       }
@@ -249,7 +250,7 @@ export function createInvestal(o = {}) {
         const cur = db.get('SELECT * FROM v2_settings WHERE tenant_id = ?', me.tenantId) || {};
         let llm = cur.llm;
         if (b.llm !== undefined) {
-          if (b.llm && !PROVIDERS.some((x) => x.id === b.llm.provider)) return send(res, 400, { error: 'proveedor desconocido', code: 'bad_provider' });
+          if (b.llm && !PROVIDERS.some((x) => x.id === b.llm.provider)) return send(res, 400, { error: 'unknown provider', code: 'bad_provider' });
           llm = b.llm ? JSON.stringify({ provider: b.llm.provider, ...(b.llm.model ? { model: String(b.llm.model) } : {}) }) : null;
         }
         const voiceOn = b.voiceOn === undefined ? (cur.voice_on ?? 1) : (b.voiceOn ? 1 : 0);
@@ -266,13 +267,13 @@ export function createInvestal(o = {}) {
   // resting orders are checked every minute, as in v1
   const timer = setInterval(async () => {
     for (const { tenant_id } of db.all("SELECT DISTINCT tenant_id FROM orders WHERE status = 'open'")) {
-      try { const r = await sim.processPending({ tenantId: tenant_id }); if (r.filled) app.hub.emitTenant(tenant_id, { type: 'portfolio' }); } catch (e) { console.warn('[investal-v2] órdenes:', e.message); }
+      try { const r = await sim.processPending({ tenantId: tenant_id }); if (r.filled) app.hub.emitTenant(tenant_id, { type: 'portfolio' }); } catch (e) { console.warn('[investal-v2] orders:', e.message); }
     }
   }, 60e3);
   timer.unref?.();
   const close = app.close;
   app.close = () => { clearInterval(timer); close(); db.close(); };
-  Object.assign(app, { db, sim, coach, brain, signIn, TABS });
+  Object.assign(app, { db, sim, coach, brain, signIn });
   return app;
 }
 

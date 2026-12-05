@@ -22,7 +22,7 @@ metadata:
 | `POST /api/tools/<name>`, `GET /api/openapi.json` | the same tools as REST |
 | `GET /swarm/events` | the open screen's event stream (SSE) |
 | `POST /swarm/ui/<id>` | the screen's answer (ack) to a UI verb |
-| `/swarm/approvals*`, `/swarm/permissions*`, `/swarm/audit*` | the manita and the log |
+| `/swarm/approvals*`, `/swarm/permissions*`, `/swarm/audit*` | permissions, approvals and the audit log |
 | `/.well-known/oauth-*`, `/oauth/*` | OAuth 2.1 when `oauth: new OAuthServer()` |
 
 `auth(req)` is your own sign-in: return `{ userId, tenantId, via: 'session' }` for the browser, `{ …, via: 'token', tokenId, approver }` for API tokens, or `null`. Session writes must be same-origin (CSRF check). Use `allowedHosts` for local apps (DNS rebinding) and a `SqliteStore` (or your database) in production.
@@ -46,13 +46,13 @@ A verb goes to **one** screen of that person — the one used last, or `device: 
 ```js
 import { startSwarmPage } from '@swarmprotocol/web';
 const swarm = startSwarmPage({
-  sections: { home: { label: 'Inicio', open: () => show('home') }, notes: { label: 'Notas', open: (p, id) => show('notes', id) } },
+  sections: { home: { label: 'Home', open: () => show('home') }, notes: { label: 'Notes', open: (p, id) => show('notes', id) } },
   currentSection: () => state.tab,
-  sensitive: [['#send-all', 'ui:send_all', 'sensitive', 'Enviar a todos']],
+  sensitive: [['#send-all', 'ui:send_all', 'sensitive', 'Send to everyone']],
 });
 ```
 
-Mark controls in HTML: `data-swarm="note-save"` (stable id), `data-swarm-level="sensitive"` (asks before the AI presses it), `data-swarm-never` (the AI never touches it). Passwords, file inputs and the permission card are never touchable. What the AI touches is outlined with a "voz"/"agente" label.
+Mark controls in HTML: `data-swarm="note-save"` (stable id), `data-swarm-level="sensitive"` (asks before the AI presses it), `data-swarm-never` (the AI never touches it). Passwords, file inputs and the permission card are never touchable. What the AI touches is outlined with a "voice"/"agent" label. The permission card and these labels are English by default; pass `strings` to `startSwarmPage` (merged over `DEFAULT_STRINGS`) to localize them. The consent page of `OAuthServer` takes a `strings` option too.
 
 Custom verbs (a chart, a drawing tool) go in `ops: { chart: (args, actor) => … }` and in the manifest `ui.ops`.
 

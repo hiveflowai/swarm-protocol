@@ -27,8 +27,9 @@ test('tool formats per provider', () => {
   assert.deepEqual(toolsFor('vapi', tools)[0], { type: 'function', async: true, function: { name: 'a', description: 'd', parameters: { type: 'object' } } });
   assert.deepEqual(toolsFor('openai', tools)[0], { type: 'function', name: 'a', description: 'd', parameters: { type: 'object' } });
   assert.equal(toolsFor('elevenlabs', tools)[0].expects_response, true);
-  assert.match(voicePrompt({ appName: 'X' }), /Nunca por voz: borrar/);
-  assert.match(voicePrompt({ appName: 'X', language: 'en' }), /Never by voice: delete/);
+  assert.match(voicePrompt({ appName: 'X' }), /Never by voice: delete/);
+  assert.doesNotMatch(voicePrompt({ appName: 'X' }), /Always speak to the user in/);
+  assert.match(voicePrompt({ appName: 'X', language: 'es-MX' }), /Always speak to the user in .*\(es-MX\)/);
 });
 
 test('config lists configured providers and the voice tools without blacklisted ones', async () => {
@@ -58,7 +59,7 @@ test('sessions: vapi assistant, elevenlabs token, openai client secret (keys nev
   let r = await (await fetch(`${f.base}/swarm/voice/session`, { method: 'POST', headers: session(), body: '{"provider":"vapi"}' })).json();
   assert.equal(r.publicKey, 'pk_test');
   assert.equal(r.assistant.model.tools[0].type, 'function');
-  assert.match(r.assistant.model.messages[0].content, /Eres la voz de Fixture/);
+  assert.match(r.assistant.model.messages[0].content, /You are the voice of Fixture/);
   assert.ok(r.assistant.maxDurationSeconds <= 120, 'capped by the remaining budget');
   await fetch(`${f.base}/swarm/voice/usage`, { method: 'POST', headers: session(), body: JSON.stringify({ session: r.session, seconds: 0, end: true }) });
   r = await (await fetch(`${f.base}/swarm/voice/session`, { method: 'POST', headers: session(), body: '{"provider":"elevenlabs"}' })).json();

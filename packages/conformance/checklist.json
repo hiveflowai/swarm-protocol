@@ -24,12 +24,12 @@
     { "id": "U2", "area": "ui", "level": "must", "auto": true, "title": "UI verbs reach the open screen and wait for its answer (ack)", "how": "fake screen answers ui_open; the result comes back to the caller" },
     { "id": "U3", "area": "ui", "level": "must", "auto": true, "title": "Only the same user can answer a screen request", "how": "another user's session posts to /swarm/ui/<id> → 404" },
     { "id": "U4", "area": "ui", "level": "must", "auto": false, "title": "Controls have stable ids (data-swarm) and passwords, keys and the permission card are never touchable by the AI", "how": "open the app, call ui_state, check blocked controls" },
-    { "id": "U5", "area": "ui", "level": "should", "auto": false, "title": "The person sees what the AI touches (highlight with 'voz'/'agente' label) and an activity log", "how": "drive ui_click by voice and watch the screen" },
+    { "id": "U5", "area": "ui", "level": "should", "auto": false, "title": "The person sees what the AI touches (highlight with 'voice'/'agent' label) and an activity log", "how": "drive ui_click by voice and watch the screen" },
     { "id": "L1", "area": "audit", "level": "must", "auto": true, "title": "Writes and permission decisions are in the audit log with actor (user, voice, agent)", "how": "GET /swarm/audit after the checks above" },
     { "id": "L2", "area": "audit", "level": "must", "auto": true, "title": "The audit hash chain verifies", "how": "GET /swarm/audit/verify → ok" },
     { "id": "V1", "area": "voice", "level": "should", "auto": true, "title": "Voice config lists providers and never offers blacklisted tools to the voice", "how": "GET /swarm/voice/config with the session" },
     { "id": "V2", "area": "voice", "level": "should", "auto": true, "title": "Voice sessions are metered and keys never reach the browser", "how": "POST /swarm/voice/session for the browser provider; POST usage" },
-    { "id": "V3", "area": "voice", "level": "should", "auto": false, "title": "A real call: 'abre <sección>' moves the screen, a delicate action shows the card, results are spoken in order", "how": "live call with the configured provider" },
+    { "id": "V3", "area": "voice", "level": "should", "auto": false, "title": "A real call: 'open <section>' moves the screen, a delicate action shows the card, results are spoken in order", "how": "live call with the configured provider" },
     { "id": "B1", "area": "brain", "level": "may", "auto": true, "title": "Brain tools respect private notes", "how": "write a private note with the session, search it with another user" },
     { "id": "K1", "area": "skills", "level": "should", "auto": true, "title": "Skills are listed and readable through MCP (skills_list, skill_read)", "how": "call skills_list" }
   ]

@@ -9,7 +9,7 @@ export const VOICE_PROVIDERS = {
   vapi: { label: 'Vapi', needs: ['publicKey'], toolResults: 'context', notes: 'client tools cannot return a value; results go back as a system message' },
   elevenlabs: { label: 'ElevenLabs Agents', needs: ['apiKey', 'agentId'], toolResults: 'return', notes: 'client tools must also exist on the agent (same names, "wait for response" ticked)' },
   openai: { label: 'OpenAI Realtime', needs: ['apiKey'], toolResults: 'return', notes: 'WebRTC with an ephemeral client secret; real call/result loop' },
-  browser: { label: 'Navegador (gratis)', needs: [], toolResults: 'speak', notes: 'Web Speech API: recognition + speechSynthesis; commands only, no LLM unless agentUrl is set' },
+  browser: { label: 'Browser (free)', needs: [], toolResults: 'speak', notes: 'Web Speech API: recognition + speechSynthesis; commands only, no LLM unless agentUrl is set' },
 };
 
 /** Tools in each provider's format. `tools` are swarm tools (defineTool). */
@@ -21,20 +21,23 @@ export function toolsFor(provider, tools) {
   return list;
 }
 
-/** The voice prompt: who it is, the app, the rules (never-by-voice, permission card, message protocol). */
-export function voicePrompt({ appName, manifest = {}, user = {}, language = 'es', extra = '', blacklist = VOICE_BLACKLIST } = {}) {
+/** "es-MX" → "Mexican Spanish" (falls back to the code). */
+function languageName(code) {
+  try { return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) || code; } catch { return code; }
+}
+
+/**
+ * The voice prompt: who it is, the app, the rules (never-by-voice, permission card, message protocol).
+ * The prompt is in English; `language` (e.g. "es-MX") tells the voice which language to speak.
+ */
+export function voicePrompt({ appName, manifest = {}, user = {}, language = 'en', extra = '', blacklist = VOICE_BLACKLIST } = {}) {
   const sections = (manifest.ui?.sections || []).map((s) => `${s.id} (${s.label})`).join(', ');
-  const es = language.startsWith('es');
-  if (!es) {
-    return `You are the voice of ${appName}. Speak briefly and naturally, one or two sentences.${user.name ? ` The user is ${user.name}.` : ''}
+  const lang = String(language || 'en');
+  const speak = lang.toLowerCase().startsWith('en') ? '' : `\nAlways speak to the user in ${languageName(lang)} (${lang}).`;
+  return `You are the voice of ${appName}. Speak briefly and naturally, one or two sentences.${user.name ? ` The user is ${user.name}.` : ''}
 You move the user's screen with ui_* tools (ui_open, ui_state, ui_set, ui_click, ui_highlight) and change data with the app's tools.${sections ? ` Sections: ${sections}.` : ''}
 Never by voice: ${blacklist.join(', ')}. If asked, say it must be done on screen. Delicate actions show a permission card: say "I'm asking for permission on your screen" and wait.
-Messages may arrive while you speak: RESULT (a tool finished), PROGRESS (an agent is working), ANSWER (an agent replied), PERMISSION (a card is waiting). Finish your sentence, then tell them in order.${extra ? `\n${extra}` : ''}`;
-  }
-  return `Eres la voz de ${appName}. Habla breve y natural, una o dos frases.${user.name ? ` El usuario se llama ${user.name}.` : ''}
-Mueves la pantalla del usuario con las herramientas ui_* (ui_open, ui_state, ui_set, ui_click, ui_highlight) y cambias datos con las herramientas de la app.${sections ? ` Secciones: ${sections}.` : ''}
-Nunca por voz: ${blacklist.map((b) => ({ delete: 'borrar', credentials: 'llaves y contraseñas', billing: 'pagos y facturación' }[b] || b)).join(', ')}. Si te lo piden, di que eso se hace en la pantalla. Lo delicado muestra una tarjeta de permiso: di "te pido permiso en la pantalla" y espera.
-Pueden llegarte mensajes mientras hablas: RESULTADO (terminó una herramienta), AVANCE (un agente trabaja), RESPUESTA (un agente contestó), PERMISO (hay una tarjeta esperando). Termina tu frase y cuéntalos en orden.${extra ? `\n${extra}` : ''}`;
+Messages may arrive while you speak: RESULT (a tool finished), PROGRESS (an agent is working), ANSWER (an agent replied), PERMISSION (a card is waiting). Finish your sentence, then tell them in order.${speak}${extra ? `\n${extra}` : ''}`;
 }
 
 /** Minutes and credits per tenant. Swap `store` for a database in production. */
@@ -74,7 +77,10 @@ export class VoiceMeter {
  * @param {string} [o.default] provider id
  * @param {(ctx)=>boolean} [o.enabled] admin switch per tenant (console toggle)
  * @param {VoiceMeter} [o.meter]
- * @param {(ctx, app)=>string} [o.extraPrompt]
+ * @param {(ctx, app)=>string} [o.extraPrompt] added at the end of the voice prompt
+ * @param {(ctx, app, defaultPrompt:string)=>string} [o.prompt] replaces the whole voice prompt
+ * @param {string} [o.language='en'] language the voice speaks and listens in (e.g. "es-MX")
+ * @param {string} [o.firstMessage] what the voice says first (Vapi), default "How can I help?"
  * @param {string[]} [o.skipTools] tools the voice never sees
  * @param {typeof fetch} [o.fetch]
  */
@@ -89,8 +95,9 @@ export function voicePlugin(o = {}) {
 
   async function mint(id, ctx, app, session) {
     const p = providers[id];
-    const lang = o.language || 'es';
-    const system = voicePrompt({ appName: app.info.name, manifest: app.manifest(app.publicUrl || ''), user: ctx, language: lang, extra: o.extraPrompt?.(ctx, app) || '' });
+    const lang = o.language || 'en';
+    const base = voicePrompt({ appName: app.info.name, manifest: app.manifest(app.publicUrl || ''), user: ctx, language: lang, extra: o.extraPrompt?.(ctx, app) || '' });
+    const system = o.prompt ? o.prompt(ctx, app, base) : base;
     const tools = voiceTools(app);
     if (id === 'browser') return { provider: 'browser', language: lang };
     if (id === 'vapi') {
@@ -100,7 +107,7 @@ export function voicePlugin(o = {}) {
           model: { provider: 'openai', model: 'gpt-4.1-mini', ...(p.assistant?.model || {}), messages: [{ role: 'system', content: system }], tools: toolsFor('vapi', tools) },
           voice: p.assistant?.voice || { provider: 'vapi', voiceId: 'Elliot' },
           transcriber: p.assistant?.transcriber || { provider: 'deepgram', model: 'nova-3', language: lang.slice(0, 2), endpointing: 200 },
-          firstMessage: p.assistant?.firstMessage ?? (lang.startsWith('es') ? '¿En qué te ayudo?' : 'How can I help?'),
+          firstMessage: p.assistant?.firstMessage ?? o.firstMessage ?? 'How can I help?',
           clientMessages: ['transcript', 'tool-calls', 'speech-update', 'status-update'],
           maxDurationSeconds: Math.min(1800, session.maxSeconds),
           metadata: { swarmSession: session.id },
@@ -145,7 +152,6 @@ export function voicePlugin(o = {}) {
     meter,
     manifest: (m) => ({ ...m, voice: { ...(m.voice || {}), providers: configured(), default: o.default && configured().includes(o.default) ? o.default : configured()[0] } }),
     routes: async (req, res, url, app) => {
-      
       if (!url.pathname.startsWith('/swarm/voice')) return false;
       const ctx = await app.authenticate(req);
       if (!ctx) return send(res, 401, { error: 'sign in first', code: 'unauthenticated' });
@@ -157,7 +163,7 @@ export function voicePlugin(o = {}) {
         return send(res, 200, {
           providers: list.map((id) => ({ id, label: VOICE_PROVIDERS[id].label, toolResults: VOICE_PROVIDERS[id].toolResults })),
           default: o.default && list.includes(o.default) ? o.default : list[0] || null,
-          language: o.language || 'es',
+          language: o.language || 'en',
           remainingCredits: meter.remaining(ctx), creditsPerMinute: meter.rate,
           tools: voiceTools(app).map((t) => ({ name: t.name, instant: t.instant, level: t.level })),
         });
