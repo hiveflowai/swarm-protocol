@@ -2,7 +2,7 @@
 // sets values and presses buttons for the voice or an agent, asks permission for delicate controls,
 // shows the permission card, and confirms (ack) every verb to the server.
 //
-//   import { startSwarmPage } from '@hiveflow/swarm-web';
+//   import { startSwarmPage } from '@swarmprotocol/web';
 //   const swarm = startSwarmPage({ sections: { home: { label: 'Inicio', open: () => go('home') } } });
 //
 // Mark controls in your HTML: data-swarm="order-send" (stable id), data-swarm-level="sensitive"

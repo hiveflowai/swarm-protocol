@@ -1,12 +1,12 @@
-// End to end in a real browser (Playwright Chromium): Investal v2's page with @hiveflow/swarm-web and
-// @hiveflow/swarm-voice. An agent moves the screen over MCP, the permission card shows up in the
+// End to end in a real browser (Playwright Chromium): Investal v2's page with @swarmprotocol/web and
+// @swarmprotocol/voice. An agent moves the screen over MCP, the permission card shows up in the
 // page and a click answers it, the voice adapters run tools through the same pipeline.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createInvestal, listen } from '../../examples/investal-v2/src/app.js';
 import { fakeFetch, PRICES } from '../../examples/investal-v2/test/fake-market.js';
-import { mockProvider } from '@hiveflow/swarm-llm';
+import { mockProvider } from '@swarmprotocol/llm';
 
 const priceFn = async (s) => ({ symbol: s.toUpperCase(), kind: 'stock', price: PRICES[s.toUpperCase()] ?? 100, info: {} });
 let app; let server; let base; let browser; let page; let agent;

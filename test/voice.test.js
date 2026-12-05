@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { voicePlugin, VoiceMeter, toolsFor, voicePrompt } from '@hiveflow/swarm-voice';
+import { voicePlugin, VoiceMeter, toolsFor, voicePrompt } from '@swarmprotocol/voice';
 import { startFixture, session } from './helpers/fixture.js';
 
 const seen = [];

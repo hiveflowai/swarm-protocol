@@ -21,7 +21,7 @@ metadata:
 | `browser` | nothing | spoken | Web Speech API; local commands, or an LLM agent at `agentUrl` |
 
 ```js
-import { voicePlugin, VoiceMeter } from '@hiveflow/swarm-voice';
+import { voicePlugin, VoiceMeter } from '@swarmprotocol/voice';
 createSwarmApp({ …, plugins: [voicePlugin({
   providers: { vapi: { publicKey }, openai: { apiKey: process.env.OPENAI_API_KEY } },
   default: 'vapi',
@@ -35,7 +35,7 @@ Keys stay on the server. `POST /swarm/voice/session` returns only what the brows
 ## In the page
 
 ```js
-import { createVoice } from '@hiveflow/swarm-voice/browser';
+import { createVoice } from '@swarmprotocol/voice/browser';
 import Vapi from '@vapi-ai/web';
 import { Conversation } from '@elevenlabs/client';
 const voice = createVoice({ ui: swarm.ui, sdk: { vapi: Vapi, elevenlabs: Conversation }, onState: show });

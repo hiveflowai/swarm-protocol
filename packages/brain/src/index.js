@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { SwarmError, defineTool } from '@hiveflow/swarm-core';
+import { SwarmError, defineTool } from '@swarmprotocol/core';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9/_-]{0,119}$/;
 export const slugify = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9/_-]+/g, '-').replace(/-+/g, '-').replace(/^[-/]+|[-/]+$/g, '').slice(0, 120);

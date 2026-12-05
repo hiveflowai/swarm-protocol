@@ -1,10 +1,10 @@
 // createSwarmApp: one tool pipeline for MCP, REST and voice. Every call is validated, checked
 // against the person's permissions (the "manita"), run, and written to the audit log, whether it
-// came from Claude over MCP, the voice in the browser, or a hub like Hiveflow.
+// came from Claude over MCP, the voice in the browser, or a hub (an approver client the person trusts).
 import {
   PROTOCOL, UI_VERBS, SwarmError, defineTool, assertValid, describeCall, normalizeActor, EventHub,
-} from '@hiveflow/swarm-core';
-import { Permissions, Audit, MemoryStore } from '@hiveflow/swarm-permissions';
+} from '@swarmprotocol/core';
+import { Permissions, Audit, MemoryStore } from '@swarmprotocol/permissions';
 import { Screens, UiRelay } from './relay.js';
 import { handleRpc } from './mcp.js';
 import { send, sendHtml, redirect, readBody, bearer, sameOrigin, originOf, errorBody, RateLimit } from './http.js';
@@ -15,8 +15,8 @@ export { handleRpc, SUPPORTED_VERSIONS } from './mcp.js';
 export { OAuthServer } from './oauth.js';
 export * from './http.js';
 
-const ACTOR_HEADERS = ['swarm-actor', 'hive-actor', 'x-panal-actor', 'x-investal-actor'];
-const AGENT_HEADERS = ['swarm-agent', 'hive-agent', 'x-panal-agent'];
+const ACTOR_HEADERS = ['swarm-actor'];
+const AGENT_HEADERS = ['swarm-agent'];
 const header = (req, names) => names.map((n) => req.headers[n]).find((v) => v);
 
 /**
@@ -37,12 +37,15 @@ const header = (req, names) => names.map((n) => req.headers[n]).find((v) => v);
  * @param {object} [o.skills] a SkillLibrary
  * @param {object} [o.ui] { sections: [{id,label,description,params}], ops: string[], transport: string[], remoteUiLevel }
  * @param {object} [o.voice] { hint, language, providers }
+ * @param {object} [o.compat] for apps with older clients: { actorHeaders: ['x-old-actor'], agentHeaders: [...], actorAliases: { human2: 'user' } }
  * @param {object[]} [o.plugins] { name, tools?(app), routes?(req,res,url,app) → bool, manifest?(m), instructions?(ctx) }
  * @param {string[]} [o.allowedHosts] Host header allow list (DNS rebinding protection for local apps)
  * @param {boolean} [o.auditReads] also log read-only calls (default false)
  * @param {object} [o.rateLimit] { max, windowMs } per caller
  */
 export function createSwarmApp(o) {
+  const actorHeaders = [...ACTOR_HEADERS, ...(o.compat?.actorHeaders || [])].map((h) => h.toLowerCase());
+  const agentHeaders = [...AGENT_HEADERS, ...(o.compat?.agentHeaders || [])].map((h) => h.toLowerCase());
   if (!o?.name) throw new TypeError('createSwarmApp: name is required');
   if (typeof o.auth !== 'function') throw new TypeError('createSwarmApp: auth(req) is required');
   const store = o.store || new MemoryStore();
@@ -153,10 +156,10 @@ export function createSwarmApp(o) {
     if (tok && app.oauth) ctx = app.oauth.verify(tok);
     if (!ctx) ctx = await o.auth(req);
     if (!ctx || !ctx.userId) return null;
-    const claimed = header(req, ACTOR_HEADERS);
+    const claimed = header(req, actorHeaders);
     // a browser session is the person; its page may say "this is my voice" or "an agent asked me"
-    const actor = claimed ? normalizeActor(claimed) : (ctx.via === 'session' ? 'user' : 'agent');
-    return { ...ctx, tenantId: ctx.tenantId ?? null, actor, agentId: header(req, AGENT_HEADERS) || ctx.agentId || null };
+    const actor = claimed ? normalizeActor(claimed, 'agent', o.compat?.actorAliases) : (ctx.via === 'session' ? 'user' : 'agent');
+    return { ...ctx, tenantId: ctx.tenantId ?? null, actor, agentId: header(req, agentHeaders) || ctx.agentId || null };
   };
 
   // ------------------------------------------------------------ HTTP

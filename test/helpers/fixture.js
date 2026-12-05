@@ -1,8 +1,8 @@
 // A tiny Swarm app for tests: sessions by cookie, tokens by bearer, a notes "database".
 import http from 'node:http';
-import { defineTool } from '@hiveflow/swarm-core';
-import { createSwarmApp, cookies, bearer, OAuthServer } from '@hiveflow/swarm-server';
-import { SkillLibrary } from '@hiveflow/swarm-skills';
+import { defineTool } from '@swarmprotocol/core';
+import { createSwarmApp, cookies, bearer, OAuthServer } from '@swarmprotocol/server';
+import { SkillLibrary } from '@swarmprotocol/skills';
 
 export async function startFixture(opts = {}) {
   const notes = new Map([['n1', { id: 'n1', text: 'hola' }]]);

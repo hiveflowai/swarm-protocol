@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { doctor, appSkillFromUrl, writeSkill, toolsFromOpenAPI, proposeApi } from '../src/index.js';
-import { SkillLibrary, loadSkillDir } from '@hiveflow/swarm-skills';
-import { runConformance, reportMarkdown } from '@hiveflow/swarm-conformance';
-import { createLLM } from '@hiveflow/swarm-llm';
+import { SkillLibrary, loadSkillDir } from '@swarmprotocol/skills';
+import { runConformance, reportMarkdown } from '@swarmprotocol/conformance';
+import { createLLM } from '@swarmprotocol/llm';
 
 const HELP = `swarm — Swarm Protocol tools
 

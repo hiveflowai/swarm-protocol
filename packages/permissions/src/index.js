@@ -3,7 +3,7 @@
 import {
   LEVELS, VALUES, DECISIONS, VIAS, VOICE_BLACKLIST, LEVEL_DEFAULTS,
   SwarmError, canonicalJson, sha256Hex, randomId,
-} from '@hiveflow/swarm-core';
+} from '@swarmprotocol/core';
 
 export { MemoryStore } from './memory.js';
 
@@ -96,7 +96,7 @@ export class Permissions {
     return [...m.tags, ...extraTags].some((t) => this.voiceBlacklist.has(t));
   }
 
-  /** An approver client (Panal, the Hiveflow hub) is polling this user's approvals. */
+  /** An approver client (a hub the person trusts) is polling this user's approvals. */
   approverPolled(ctx) { this.approverSeen.set(`${ctx.tenantId ?? '-'}:${ctx.userId}`, Date.now()); }
   approverWatching(ctx) { return Date.now() - (this.approverSeen.get(`${ctx.tenantId ?? '-'}:${ctx.userId}`) || 0) < APPROVER_WINDOW_MS; }
 

@@ -36,7 +36,7 @@ export function summarizeResult(name, r) {
 
 /**
  * @param {object} o
- * @param {object} o.ui from @hiveflow/swarm-web createUi (perform)
+ * @param {object} o.ui from @swarmprotocol/web createUi (perform)
  * @param {string} [o.base]
  * @param {{vapi?:any, elevenlabs?:any}} [o.sdk] the SDK classes (new Vapi(key) / Conversation)
  * @param {(state:string, text?:string)=>void} [o.onState] idle|connecting|listening|speaking|thinking|error

@@ -26,7 +26,7 @@ An app speaks Swarm Protocol when an AI can do in it what a person does, and the
 
 ## The one rule
 
-Every action — from Claude over MCP, a voice call, a hub like Hiveflow, or the person's own click — goes through the same pipeline:
+Every action — from Claude over MCP, a voice call, a hub, or the person's own click — goes through the same pipeline:
 
 1. validate the arguments against the tool's schema;
 2. never-by-voice check (delete, credentials, billing);
@@ -37,8 +37,8 @@ Every action — from Claude over MCP, a voice call, a hub like Hiveflow, or the
 ## Minimal app
 
 ```js
-import { createSwarmApp } from '@hiveflow/swarm-server';
-import { defineTool } from '@hiveflow/swarm-core';
+import { createSwarmApp } from '@swarmprotocol/server';
+import { defineTool } from '@swarmprotocol/core';
 
 const app = createSwarmApp({
   name: 'Notes',
@@ -51,7 +51,7 @@ http.createServer(app.handle).listen(3000);
 
 That serves `/.well-known/swarm-app.json`, `/mcp`, `/api/tools/*`, `/api/openapi.json`, the screen channel and the approval endpoints. Then:
 
-- add `@hiveflow/swarm-web` to the page so the AI can move the screen (`swarm-apps`);
+- add `@swarmprotocol/web` to the page so the AI can move the screen (`swarm-apps`);
 - add `voicePlugin` (`swarm-voice`) and `brainPlugin` (`swarm-brain`) if you want them;
 - run `swarm doctor <url>` and `swarm conformance <url>` (`swarm-build`).
 

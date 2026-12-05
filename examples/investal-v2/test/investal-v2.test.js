@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mockProvider } from '@hiveflow/swarm-llm';
-import { runConformance } from '@hiveflow/swarm-conformance';
-import { appSkillFromUrl, writeSkill } from '@hiveflow/swarm-build';
+import { mockProvider } from '@swarmprotocol/llm';
+import { runConformance } from '@swarmprotocol/conformance';
+import { appSkillFromUrl, writeSkill } from '@swarmprotocol/build';
 import { createInvestal, listen, PORTED } from '../src/app.js';
 import { fakeFetch, PRICES } from './fake-market.js';
 import path from 'node:path';

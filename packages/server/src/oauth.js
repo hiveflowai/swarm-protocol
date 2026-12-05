@@ -1,10 +1,10 @@
-// OAuth 2.1 for the MCP endpoint, so Claude, ChatGPT, Hiveflow or Panal connect with a URL and a
+// OAuth 2.1 for the MCP endpoint, so Claude, ChatGPT or any MCP client or hub connects with a URL and a
 // sign-in instead of a pasted token: discovery (RFC 9728 + RFC 8414), dynamic client registration
 // (RFC 7591), authorization code with PKCE S256 only, rotating refresh tokens, public clients only.
 // "May approve permissions" is a checkbox the person ticks on the consent screen, never a default.
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { SwarmError } from '@hiveflow/swarm-core';
+import { SwarmError } from '@swarmprotocol/core';
 
 const ACCESS_S = 3600;
 const REFRESH_MS = 90 * 24 * 3600e3;

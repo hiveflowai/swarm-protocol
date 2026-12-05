@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validate, assertValid, defineTool, toMcpTool, normalizeActor, canonicalJson, sha256Hex, EventHub, SwarmError, describeCall } from '@hiveflow/swarm-core';
+import { validate, assertValid, defineTool, toMcpTool, normalizeActor, canonicalJson, sha256Hex, EventHub, SwarmError, describeCall } from '@swarmprotocol/core';
 
 test('validate: types, required, enum, nested, additionalProperties', () => {
   const s = { type: 'object', required: ['a'], additionalProperties: false, properties: { a: { type: 'string', minLength: 2 }, b: { type: 'integer', minimum: 0 }, c: { type: 'array', items: { enum: ['x', 'y'] } } } };
@@ -33,11 +33,11 @@ test('defineTool: defaults, delete tag inference, annotations, validation of the
   assert.equal(m._meta['swarm/level'], 'sensitive');
 });
 
-test('actors normalize, including legacy Spanish names', () => {
-  assert.equal(normalizeActor('usuario'), 'user');
-  assert.equal(normalizeActor('ia-voz'), 'voice');
-  assert.equal(normalizeActor('agente'), 'agent');
+test('actors normalize; apps may add aliases for older clients', () => {
+  assert.equal(normalizeActor('Human'), 'user');
+  assert.equal(normalizeActor('voice'), 'voice');
   assert.equal(normalizeActor('???'), 'agent');
+  assert.equal(normalizeActor('person', 'agent', { person: 'user' }), 'user');
 });
 
 test('canonical JSON is key-order independent; sha256 is stable', async () => {

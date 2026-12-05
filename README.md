@@ -8,16 +8,16 @@ An open protocol and framework that lets AI agents and a voice assistant use an 
 
 | Package | What it does |
 |---|---|
-| `@hiveflow/swarm-core` | Protocol constants, `defineTool`, JSON Schema validation, schemas (manifest, UI command, approval, audit entry) |
-| `@hiveflow/swarm-server` | `createSwarmApp`: MCP (Streamable HTTP), REST + OpenAPI, the open-screen channel, approvals, audit, OAuth 2.1 |
-| `@hiveflow/swarm-permissions` | The "manita": levels, allow once / always / deny, never by voice, critical = click only, hash-chained audit log (memory or SQLite) |
-| `@hiveflow/swarm-web` | The page side: control inventory with `data-swarm` ids, UI verbs with ack, permission card, embed transport |
-| `@hiveflow/swarm-voice` | Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract; credentials minted server-side; minutes metered |
-| `@hiveflow/swarm-llm` | Claude, GPT, the Claude CLI or a mock behind one interface; a provider-neutral agent loop gated by permissions |
-| `@hiveflow/swarm-brain` | One markdown brain per organization, private notes per person, wikilinks, backlinks, search |
-| `@hiveflow/swarm-skills` | Agent Skills (SKILL.md) loading, validation, catalog, export/import, MCP tools |
-| `@hiveflow/swarm-build` | `swarm` CLI: doctor, app-skill generator, OpenAPI → tools, propose-api, validate, conformance |
-| `@hiveflow/swarm-conformance` | The functional checklist and its runner |
+| `@swarmprotocol/core` | Protocol constants, `defineTool`, JSON Schema validation, schemas (manifest, UI command, approval, audit entry) |
+| `@swarmprotocol/server` | `createSwarmApp`: MCP (Streamable HTTP), REST + OpenAPI, the open-screen channel, approvals, audit, OAuth 2.1 |
+| `@swarmprotocol/permissions` | The "manita": levels, allow once / always / deny, never by voice, critical = click only, hash-chained audit log (memory or SQLite) |
+| `@swarmprotocol/web` | The page side: control inventory with `data-swarm` ids, UI verbs with ack, permission card, embed transport |
+| `@swarmprotocol/voice` | Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract; credentials minted server-side; minutes metered |
+| `@swarmprotocol/llm` | Claude, GPT, the Claude CLI or a mock behind one interface; a provider-neutral agent loop gated by permissions |
+| `@swarmprotocol/brain` | One markdown brain per organization, private notes per person, wikilinks, backlinks, search |
+| `@swarmprotocol/skills` | Agent Skills (SKILL.md) loading, validation, catalog, export/import, MCP tools |
+| `@swarmprotocol/build` | `swarm` CLI: doctor, app-skill generator, OpenAPI → tools, propose-api, validate, conformance |
+| `@swarmprotocol/conformance` | The functional checklist and its runner |
 
 All documentation is in [`skills/`](skills) as Agent Skills — start with [`skills/swarm-protocol/SKILL.md`](skills/swarm-protocol/SKILL.md).
 
@@ -25,8 +25,8 @@ All documentation is in [`skills/`](skills) as Agent Skills — start with [`ski
 
 ```js
 import http from 'node:http';
-import { createSwarmApp } from '@hiveflow/swarm-server';
-import { defineTool } from '@hiveflow/swarm-core';
+import { createSwarmApp } from '@swarmprotocol/server';
+import { defineTool } from '@swarmprotocol/core';
 
 const app = createSwarmApp({
   name: 'Notes',

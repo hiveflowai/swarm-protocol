@@ -6,7 +6,7 @@
 //   const llm = createLLM({ provider: 'openai', model: 'gpt-6.2-sol' });
 //   const out = await runAgent({ llm, app, ctx, prompt: 'abre notas' });
 import { spawn } from 'node:child_process';
-import { SwarmError } from '@hiveflow/swarm-core';
+import { SwarmError } from '@swarmprotocol/core';
 
 export const DEFAULT_MODELS = {
   anthropic: 'claude-opus-5-5',

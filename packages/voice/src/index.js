@@ -2,8 +2,8 @@
 // the voice prompt, the tools in each provider's format, and minutes metered against a budget.
 //
 //   createSwarmApp({ …, plugins: [voicePlugin({ providers: { vapi: { publicKey }, openai: { apiKey } } })] })
-import { SwarmError, VOICE_BLACKLIST, randomId } from '@hiveflow/swarm-core';
-import { send, readBody } from '@hiveflow/swarm-server/http';
+import { SwarmError, VOICE_BLACKLIST, randomId } from '@swarmprotocol/core';
+import { send, readBody } from '@swarmprotocol/server/http';
 
 export const VOICE_PROVIDERS = {
   vapi: { label: 'Vapi', needs: ['publicKey'], toolResults: 'context', notes: 'client tools cannot return a value; results go back as a system message' },

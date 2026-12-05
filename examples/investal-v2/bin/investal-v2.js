@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createInvestal, listen } from '../src/app.js';
-import { createLLM } from '@hiveflow/swarm-llm';
+import { createLLM } from '@swarmprotocol/llm';
 
 const home = process.env.INVESTAL_HOME || path.join(os.homedir(), '.investal-v2');
 fs.mkdirSync(home, { recursive: true, mode: 0o700 });

@@ -31,7 +31,7 @@ metadata:
 ## In code
 
 ```js
-import { Brain, FolderNotes, brainPlugin } from '@hiveflow/swarm-brain';
+import { Brain, FolderNotes, brainPlugin } from '@swarmprotocol/brain';
 const brain = new Brain({ store: new FolderNotes('./data/brain') });   // or MemoryNotes, or your database
 createSwarmApp({ …, plugins: [brainPlugin(brain)] });
 const context = brain.contextFor(ctx, question);   // notes for a model prompt, cut to a budget

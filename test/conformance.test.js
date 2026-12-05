@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runConformance, reportMarkdown, checklist, sampleArgs } from '@hiveflow/swarm-conformance';
-import { voicePlugin } from '@hiveflow/swarm-voice';
-import { Brain, brainPlugin } from '@hiveflow/swarm-brain';
+import { runConformance, reportMarkdown, checklist, sampleArgs } from '@swarmprotocol/conformance';
+import { voicePlugin } from '@swarmprotocol/voice';
+import { Brain, brainPlugin } from '@swarmprotocol/brain';
 import { startFixture } from './helpers/fixture.js';
 
 test('checklist is well formed', () => {

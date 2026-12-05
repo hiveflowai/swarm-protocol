@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
-import { createLLM, runAgent } from '@hiveflow/swarm-llm';
+import { createLLM, runAgent } from '@swarmprotocol/llm';
 import { startFixture } from '../helpers/fixture.js';
 import { createInvestal, listen } from '../../examples/investal-v2/src/app.js';
 

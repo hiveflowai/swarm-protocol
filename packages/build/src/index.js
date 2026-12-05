@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineTool, UI_VERBS, slugish } from './util.js';
-import { renderSkill, validateSkill } from '@hiveflow/swarm-skills';
+import { renderSkill, validateSkill } from '@swarmprotocol/skills';
 
 const get = async (url, headers = {}) => {
   try {
@@ -46,7 +46,7 @@ export async function doctor(url, { token } = {}) {
   if (mcpExists && noAuth.status === 200) add('mcp-auth', 'MCP requires authentication', false, 'anyone can call it', 'require a bearer token or OAuth (createSwarmApp does)');
   add('manifest', 'Swarm manifest (/.well-known/swarm-app.json)', !!m, m ? `${m.name} ${m.protocol}` : 'missing', 'createSwarmApp publishes it; declare ui.sections');
   add('ui', 'UI control: sections, verbs and an open-screen channel', !!(m?.ui?.sections?.length && UI_VERBS.every((v) => m.ui.verbs?.includes(v))), m?.ui ? `${m.ui.sections?.length || 0} sections` : 'no UI declared',
-    'add @hiveflow/swarm-web to the page (startSwarmPage) and mark controls with data-swarm ids; declare sections');
+    'add @swarmprotocol/web to the page (startSwarmPage) and mark controls with data-swarm ids; declare sections');
   const perms = token ? (await rpc(base, token, 'tools/call', { name: 'permissions_list', arguments: {} })).json?.result : null;
   add('permissions', 'Permissions with the manita (ask / allow / deny, never by voice)', !!(m?.consent?.voiceBlacklist && (perms ? !perms.isError : true)), m?.consent ? 'declared' : 'missing',
     'tools get a level (free, write, sensitive, critical); delete/credentials/billing tags keep them away from the voice');

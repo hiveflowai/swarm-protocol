@@ -44,7 +44,7 @@ A verb goes to **one** screen of that person — the one used last, or `device: 
 ## The page
 
 ```js
-import { startSwarmPage } from '@hiveflow/swarm-web';
+import { startSwarmPage } from '@swarmprotocol/web';
 const swarm = startSwarmPage({
   sections: { home: { label: 'Inicio', open: () => show('home') }, notes: { label: 'Notas', open: (p, id) => show('notes', id) } },
   currentSection: () => state.tab,

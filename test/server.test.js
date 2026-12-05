@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { validate } from '@hiveflow/swarm-core';
+import { validate } from '@swarmprotocol/core';
 import { startFixture, fakeScreen, mcp, callTool, session } from './helpers/fixture.js';
 import manifestSchema from '../packages/core/schemas/app-manifest.schema.json' with { type: 'json' };
 import approvalSchema from '../packages/core/schemas/approval.schema.json' with { type: 'json' };

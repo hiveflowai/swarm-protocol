@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLLM, runAgent, mockProvider, PROVIDERS } from '@hiveflow/swarm-llm';
+import { createLLM, runAgent, mockProvider, PROVIDERS } from '@swarmprotocol/llm';
 import { startFixture, fakeScreen } from './helpers/fixture.js';
 
 let f;

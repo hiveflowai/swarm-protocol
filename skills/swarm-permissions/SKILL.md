@@ -33,7 +33,7 @@ When a call needs permission, every open screen of that person gets a card: "La 
 ## Who may approve
 
 - The person, with a click on the app screen. Always.
-- A token the person marked **"may approve permissions"** when connecting it (a hub such as Hiveflow or Panal). It answers by click or by voice.
+- A token the person marked **"may approve permissions"** when connecting it (a hub: an app the person trusts to show their approvals). It answers by click or by voice.
 - **Never an agent.** Never the token that made the request.
 - **Critical** actions: only a click on the app's own screen. Never by voice, never "always".
 

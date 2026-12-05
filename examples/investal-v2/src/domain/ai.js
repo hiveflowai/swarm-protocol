@@ -1,4 +1,4 @@
-// Investal v2: the same tutor prompt as v1, but the model comes from @hiveflow/swarm-llm (Claude, GPT,
+// Investal v2: the same tutor prompt as v1, but the model comes from @swarmprotocol/llm (Claude, GPT,
 // the Claude CLI or a mock), chosen in settings instead of hard-wired to one SDK.
 export const TUTOR_SYSTEM = `Eres el tutor de trading de Investal. Hablas español claro de México.
 Adaptas la explicación al nivel del usuario (novato, intermedio o pro): con un novato defines cada término la primera vez que aparece y usas ejemplos con números; con un pro vas directo.
