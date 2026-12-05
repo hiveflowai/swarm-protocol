@@ -9,23 +9,23 @@ const C = (c) => c.map((x) => x.close);
 
 export const STRATEGIES = {
   buy_hold: {
-    name: 'Comprar y mantener', params: {},
-    explain: 'Compra el primer día y no vende. Es la vara para medir: si una estrategia no le gana a esto después de comisiones, no vale la pena.',
+    name: 'Buy and hold', params: {},
+    explain: 'Buys on the first day and never sells. It is the yardstick: if a strategy does not beat this after commissions, it is not worth it.',
     build: (c) => c.map(() => ({ dir: 1 })),
   },
   sma_cross: {
-    name: 'Cruce de medias', params: { fast: 20, slow: 50, short: 0 }, grid: { fast: [10, 20, 30], slow: [50, 100, 200] },
-    explain: 'Compra cuando la media rápida cruza arriba de la lenta y sale cuando cruza abajo. Gana en tendencias largas; pierde en mercados de lado porque entra y sale tarde.',
+    name: 'Moving-average crossover', params: { fast: 20, slow: 50, short: 0 }, grid: { fast: [10, 20, 30], slow: [50, 100, 200] },
+    explain: 'Buys when the fast average crosses above the slow one and exits when it crosses below. Wins in long trends; loses in sideways markets because it enters and exits late.',
     build: (c, p) => { const f = I.sma(C(c), p.fast), s = I.sma(C(c), p.slow); return c.map((_, i) => ({ dir: f[i] == null || s[i] == null ? 0 : f[i] > s[i] ? 1 : p.short ? -1 : 0 })); },
   },
   ema_cross: {
-    name: 'Cruce de EMAs 9/21', params: { fast: 9, slow: 21, short: 0 }, grid: { fast: [5, 9, 12], slow: [21, 34, 55] },
-    explain: 'Igual que el cruce de medias pero con medias exponenciales, que reaccionan más rápido. Más señales, más falsas alarmas.',
+    name: 'EMA crossover 9/21', params: { fast: 9, slow: 21, short: 0 }, grid: { fast: [5, 9, 12], slow: [21, 34, 55] },
+    explain: 'Like the moving-average crossover but with exponential averages, which react faster. More signals, more false alarms.',
     build: (c, p) => { const f = I.ema(C(c), p.fast), s = I.ema(C(c), p.slow); return c.map((_, i) => ({ dir: f[i] == null || s[i] == null ? 0 : f[i] > s[i] ? 1 : p.short ? -1 : 0 })); },
   },
   rsi_reversion: {
-    name: 'RSI: comprar la sobreventa', params: { period: 14, low: 30, exit: 55, trend: 200 }, grid: { low: [25, 30, 35], exit: [50, 55, 65] },
-    explain: 'Compra cuando el RSI cae abajo de 30 (pánico) y sale cuando se recupera. Solo compra si el precio está arriba de su media de 200 (tendencia sana). Muchas ganancias pequeñas; el riesgo es una caída que no rebota.',
+    name: 'RSI: buy the oversold', params: { period: 14, low: 30, exit: 55, trend: 200 }, grid: { low: [25, 30, 35], exit: [50, 55, 65] },
+    explain: 'Buys when RSI drops below 30 (panic) and exits when it recovers. Only buys if the price is above its 200-day average (a healthy trend). Many small gains; the risk is a drop that does not bounce.',
     build: (c, p) => {
       const r = I.rsi(C(c), p.period), t = p.trend ? I.sma(C(c), p.trend) : null;
       let dir = 0;
@@ -33,13 +33,13 @@ export const STRATEGIES = {
     },
   },
   bollinger_reversion: {
-    name: 'Regreso a la media (Bollinger)', params: { n: 20, k: 2 }, grid: { n: [15, 20, 30], k: [1.5, 2, 2.5] },
-    explain: 'Compra cuando el precio cierra abajo de la banda inferior y vende cuando regresa a la media. Funciona en rangos; en una caída fuerte compra demasiado pronto.',
+    name: 'Mean reversion (Bollinger)', params: { n: 20, k: 2 }, grid: { n: [15, 20, 30], k: [1.5, 2, 2.5] },
+    explain: 'Buys when the price closes below the lower band and sells when it returns to the average. Works in ranges; in a sharp drop it buys too early.',
     build: (c, p) => { const b = I.bollinger(C(c), p.n, p.k); let dir = 0; return c.map((x, i) => { if (b.lower[i] == null) return { dir: 0 }; if (!dir && x.close < b.lower[i]) dir = 1; else if (dir && x.close >= b.mid[i]) dir = 0; return { dir }; }); },
   },
   donchian_breakout: {
-    name: 'Ruptura de Donchian (tortugas)', params: { entry: 20, exit: 10, atrStop: 2, short: 0 }, grid: { entry: [20, 55], exit: [10, 20], atrStop: [2, 3] },
-    explain: 'El sistema de las Tortugas: compra cuando el precio rompe el máximo de 20 días, sale al romper el mínimo de 10 o con un stop de 2 ATR. Pierde seguido en poco, gana pocas veces en mucho.',
+    name: 'Donchian breakout (Turtles)', params: { entry: 20, exit: 10, atrStop: 2, short: 0 }, grid: { entry: [20, 55], exit: [10, 20], atrStop: [2, 3] },
+    explain: 'The Turtle system: buys when the price breaks the 20-day high, exits on a break of the 10-day low or a 2 ATR stop. Loses small and often, wins big and rarely.',
     build: (c, p) => {
       const up = I.donchian(c, p.entry), dn = I.donchian(c, p.exit), a = I.atr(c);
       let pos = { dir: 0 };
@@ -54,14 +54,14 @@ export const STRATEGIES = {
     },
   },
   macd_trend: {
-    name: 'MACD con filtro de tendencia', params: { fast: 12, slow: 26, signal: 9, trend: 100 }, grid: { trend: [50, 100, 200] },
-    explain: 'Compra cuando el MACD cruza arriba de su señal y el precio está arriba de su media de 100; sale cuando el MACD cruza abajo.',
+    name: 'MACD with trend filter', params: { fast: 12, slow: 26, signal: 9, trend: 100 }, grid: { trend: [50, 100, 200] },
+    explain: 'Buys when MACD crosses above its signal and the price is above its 100-day average; exits when MACD crosses below.',
     build: (c, p) => { const m = I.macd(C(c), p.fast, p.slow, p.signal), t = I.sma(C(c), p.trend); return c.map((x, i) => ({ dir: m.line[i] != null && m.signal[i] != null && t[i] != null && m.line[i] > m.signal[i] && x.close > t[i] ? 1 : 0 })); },
   },
   session_breakout: {
-    name: 'Ruptura del rango de sesión (Tokio)', params: { rangeStartUtc: 0, rangeEndUtc: 2, exitUtc: 20, rr: 1.5, both: 1 }, grid: { rr: [1, 1.5, 2, 3], rangeEndUtc: [1, 2, 3] },
+    name: 'Session range breakout (Tokyo)', params: { rangeStartUtc: 0, rangeEndUtc: 2, exitUtc: 20, rr: 1.5, both: 1 }, grid: { rr: [1, 1.5, 2, 3], rangeEndUtc: [1, 2, 3] },
     intraday: true,
-    explain: 'Marca el máximo y el mínimo de 9:00 a 11:00 de Tokio (00:00–02:00 UTC). Después compra si el precio rompe el máximo o vende si rompe el mínimo; stop al otro lado del rango y objetivo a 1.5 veces el rango; cierra al final del día. Es el bot de USDJPY del reel: pierde más de la mitad de las veces y gana porque las ganadoras pagan más.',
+    explain: 'Marks the high and low from 9:00 to 11:00 Tokyo time (00:00–02:00 UTC). Then buys if the price breaks the high or sells if it breaks the low; stop on the other side of the range and target at 1.5 times the range; closes at the end of the day. A classic USDJPY bot: it loses more than half the time and wins because the winners pay more.',
     build: (c, p) => {
       let day = null, hi = -Infinity, lo = Infinity, pos = { dir: 0 }, traded = false;
       return c.map((x) => {
@@ -82,10 +82,10 @@ export const STRATEGIES = {
 
 export function run(candles, { strategy = 'sma_cross', params = {}, cash = 1_000_000, commissionBps = 5, slippageBps = 2, fraction = 1, from = 0 } = {}) {
   const S = STRATEGIES[strategy];
-  if (!S) throw Object.assign(new Error(`estrategia desconocida: ${strategy}`), { status: 400 });
+  if (!S) throw Object.assign(new Error(`unknown strategy: ${strategy}`), { status: 400 });
   const p = { ...S.params, ...clean(params) };
   const c = candles;
-  if (c.length < 30) throw Object.assign(new Error('se necesitan al menos 30 velas'), { status: 400 });
+  if (c.length < 30) throw Object.assign(new Error('at least 30 candles are needed'), { status: 400 });
   const want = S.build(c, p);
   const cost = (commissionBps + slippageBps) / 1e4;
   let equity = cash, qty = 0, entry = null, dir = 0, stop = null, target = null, blocked = 0;
@@ -104,14 +104,14 @@ export function run(candles, { strategy = 'sma_cross', params = {}, cash = 1_000
     if (dir) {
       const was = dir;
       if (stop != null && (dir > 0 ? x.low <= stop : x.high >= stop)) close(i, dir > 0 ? Math.min(x.open, stop) : Math.max(x.open, stop), 'stop');
-      else if (target != null && (dir > 0 ? x.high >= target : x.low <= target)) close(i, dir > 0 ? Math.max(x.open, target) : Math.min(x.open, target), 'objetivo');
+      else if (target != null && (dir > 0 ? x.high >= target : x.low <= target)) close(i, dir > 0 ? Math.max(x.open, target) : Math.min(x.open, target), 'target');
       if (!dir) blocked = was; // after a stop or target, wait for a new signal instead of re-entering the same one
     }
     // 2) act at this bar's open on the signal of the previous bar
     const sig = c[i - 1]?.time >= from ? want[i - 1] : null;
     if (i > 0 && sig) {
       if (blocked && sig.dir !== blocked) blocked = 0;
-      if (dir && sig.dir !== dir) close(i, x.open, 'señal');
+      if (dir && sig.dir !== dir) close(i, x.open, 'signal');
       if (!dir && sig.dir && sig.dir !== blocked) {
         const fill = x.open * (1 + sig.dir * cost);
         qty = (equity * fraction) / fill; dir = sig.dir; entry = { price: fill, time: x.time }; stop = sig.stop ?? null; target = sig.target ?? null;
@@ -119,7 +119,7 @@ export function run(candles, { strategy = 'sma_cross', params = {}, cash = 1_000
     }
     curve.push({ time: x.time, value: dir ? equity + (x.close - entry.price) * qty * dir : equity });
   }
-  if (dir) close(c.length - 1, c.at(-1).close, 'fin');
+  if (dir) close(c.length - 1, c.at(-1).close, 'end');
   curve[curve.length - 1].value = equity;
   const traded = c.filter((x) => x.time >= from);
   return { strategy, name: S.name, explain: S.explain, params: p, metrics: metrics(curve, trades, traded, cash), trades, curve };
@@ -153,7 +153,7 @@ const clean = (p) => Object.fromEntries(Object.entries(p || {}).filter(([, v]) =
 /** Grid search on the first 70% of the data, then the best parameters run on the last 30%. */
 export function optimize(candles, { strategy, metric = 'sharpe', ...opts } = {}) {
   const S = STRATEGIES[strategy];
-  if (!S?.grid) throw Object.assign(new Error('esa estrategia no tiene parámetros para optimizar'), { status: 400 });
+  if (!S?.grid) throw Object.assign(new Error('that strategy has no parameters to optimize'), { status: 400 });
   const split = Math.floor(candles.length * 0.7);
   const train = candles.slice(0, split), test = candles.slice(split - 250 > 0 ? split - 250 : 0); // warm-up bars for indicators
   const keys = Object.keys(S.grid);
@@ -166,8 +166,8 @@ export function optimize(candles, { strategy, metric = 'sharpe', ...opts } = {})
   const out = { strategy, metric, tried: results.length, best: best.params, train: best.train, test: testRun.metrics, top: results.slice(0, 5) };
   const drop = +((best.train[metric] || 0) - (testRun.metrics[metric] || 0)).toFixed(2);
   out.verdict = best.train.sharpe > 0 && testRun.metrics.sharpe < best.train.sharpe * 0.4
-    ? `Cuidado: en los datos de prueba el ${metric} cae de ${best.train[metric]} a ${testRun.metrics[metric]}. Lo más probable es que los parámetros estén sobreajustados al pasado.`
-    : `Los parámetros aguantan fuera de muestra (${metric} ${best.train[metric]} → ${testRun.metrics[metric]}).`;
+    ? `Careful: on the test data ${metric} falls from ${best.train[metric]} to ${testRun.metrics[metric]}. The parameters are most likely overfitted to the past.`
+    : `The parameters hold up out of sample (${metric} ${best.train[metric]} → ${testRun.metrics[metric]}).`;
   out.testFrom = candles[split].time;
   out.overfit = drop;
   return out;

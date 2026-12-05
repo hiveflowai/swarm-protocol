@@ -1,10 +1,10 @@
 // createSwarmApp: one tool pipeline for MCP, REST and voice. Every call is validated, checked
-// against the person's permissions (the "manita"), run, and written to the audit log, whether it
-// came from Claude over MCP, the voice in the browser, or a hub like Hiveflow.
+// against the person's permissions (allow once / always / deny), run, and written to the audit log, whether it
+// came from Claude over MCP, the voice in the browser, or a hub (an approver client the person trusts).
 import {
   PROTOCOL, UI_VERBS, SwarmError, defineTool, assertValid, describeCall, normalizeActor, EventHub,
-} from '@hiveflow/swarm-core';
-import { Permissions, Audit, MemoryStore } from '@hiveflow/swarm-permissions';
+} from '@swarmprotocol/core';
+import { Permissions, Audit, MemoryStore } from '@swarmprotocol/permissions';
 import { Screens, UiRelay } from './relay.js';
 import { handleRpc } from './mcp.js';
 import { send, sendHtml, redirect, readBody, bearer, sameOrigin, originOf, errorBody, RateLimit } from './http.js';
@@ -15,8 +15,8 @@ export { handleRpc, SUPPORTED_VERSIONS } from './mcp.js';
 export { OAuthServer } from './oauth.js';
 export * from './http.js';
 
-const ACTOR_HEADERS = ['swarm-actor', 'hive-actor', 'x-panal-actor', 'x-investal-actor'];
-const AGENT_HEADERS = ['swarm-agent', 'hive-agent', 'x-panal-agent'];
+const ACTOR_HEADERS = ['swarm-actor'];
+const AGENT_HEADERS = ['swarm-agent'];
 const header = (req, names) => names.map((n) => req.headers[n]).find((v) => v);
 
 /**
@@ -37,12 +37,15 @@ const header = (req, names) => names.map((n) => req.headers[n]).find((v) => v);
  * @param {object} [o.skills] a SkillLibrary
  * @param {object} [o.ui] { sections: [{id,label,description,params}], ops: string[], transport: string[], remoteUiLevel }
  * @param {object} [o.voice] { hint, language, providers }
+ * @param {object} [o.compat] for apps with older clients: { actorHeaders: ['x-old-actor'], agentHeaders: [...], actorAliases: { human2: 'user' } }
  * @param {object[]} [o.plugins] { name, tools?(app), routes?(req,res,url,app) → bool, manifest?(m), instructions?(ctx) }
  * @param {string[]} [o.allowedHosts] Host header allow list (DNS rebinding protection for local apps)
  * @param {boolean} [o.auditReads] also log read-only calls (default false)
  * @param {object} [o.rateLimit] { max, windowMs } per caller
  */
 export function createSwarmApp(o) {
+  const actorHeaders = [...ACTOR_HEADERS, ...(o.compat?.actorHeaders || [])].map((h) => h.toLowerCase());
+  const agentHeaders = [...AGENT_HEADERS, ...(o.compat?.agentHeaders || [])].map((h) => h.toLowerCase());
   if (!o?.name) throw new TypeError('createSwarmApp: name is required');
   if (typeof o.auth !== 'function') throw new TypeError('createSwarmApp: auth(req) is required');
   const store = o.store || new MemoryStore();
@@ -75,7 +78,7 @@ export function createSwarmApp(o) {
   for (const t of app.skills?.tools() || []) add(t);
   for (const p of app.plugins) for (const t of p.tools?.(app) || []) add(t);
   // moving someone's screen from a remote agent is its own permission (decision 6, 2026-11-18)
-  permissions.register('ui_remote', { level: ui.remoteUiLevel, label: 'Mover tu pantalla desde un agente conectado', tags: ['ui'] });
+  permissions.register('ui_remote', { level: ui.remoteUiLevel, label: 'Control your screen from a connected agent', tags: ['ui'] });
 
   app.toolsFor = () => [...app.tools.values()];
   app.instructions = (ctx) => {
@@ -153,10 +156,10 @@ export function createSwarmApp(o) {
     if (tok && app.oauth) ctx = app.oauth.verify(tok);
     if (!ctx) ctx = await o.auth(req);
     if (!ctx || !ctx.userId) return null;
-    const claimed = header(req, ACTOR_HEADERS);
+    const claimed = header(req, actorHeaders);
     // a browser session is the person; its page may say "this is my voice" or "an agent asked me"
-    const actor = claimed ? normalizeActor(claimed) : (ctx.via === 'session' ? 'user' : 'agent');
-    return { ...ctx, tenantId: ctx.tenantId ?? null, actor, agentId: header(req, AGENT_HEADERS) || ctx.agentId || null };
+    const actor = claimed ? normalizeActor(claimed, 'agent', o.compat?.actorAliases) : (ctx.via === 'session' ? 'user' : 'agent');
+    return { ...ctx, tenantId: ctx.tenantId ?? null, actor, agentId: header(req, agentHeaders) || ctx.agentId || null };
   };
 
   // ------------------------------------------------------------ HTTP
@@ -218,7 +221,7 @@ async function route(app, o, req, res, url) {
         return r.redirect ? redirect(res, r.redirect) : sendHtml(res, 200, r.page);
       }
       if (m === 'POST') {
-        if (!sameOrigin(req)) return sendHtml(res, 403, errorPage(o.name, 'cross-site request blocked'));
+        if (!sameOrigin(req)) return sendHtml(res, 403, errorPage(o.name, 'Cross-site request blocked.', app.oauth.strings));
         const r = app.oauth.decide(await readBody(req, 64e3), who);
         return r.redirect ? redirect(res, r.redirect) : sendHtml(res, 400, r.page);
       }
@@ -283,7 +286,7 @@ async function route(app, o, req, res, url) {
     return send(res, ok ? 200 : 404, { ok });
   }
 
-  // the manita
+  // permissions and approvals
   if (m === 'GET' && p === '/swarm/approvals') {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
@@ -365,7 +368,7 @@ async function route(app, o, req, res, url) {
 // ------------------------------------------------------------ built-in tools
 function builtinTools(app, ui, o) {
   const verbTool = (verb, { level, description, input, instant = true, phrases = [] }) => defineTool({
-    name: `ui_${verb}`, level, instant, phrases, tags: ['ui'], label: `Pantalla: ${verb}`,
+    name: `ui_${verb}`, level, instant, phrases, tags: ['ui'], label: `Screen: ${verb}`,
     description,
     input,
     handler: async (ctx, a) => {
@@ -379,46 +382,46 @@ function builtinTools(app, ui, o) {
   const sectionIds = ui.sections.map((s) => s.id);
   return [
     defineTool({
-      name: 'app_manifest', readOnly: true, instant: true, label: 'Manifiesto de la app',
+      name: 'app_manifest', readOnly: true, instant: true, label: 'App manifest',
       description: 'What this app is: its screens (sections), UI verbs, permission rules, voice hints and the name of its skill. Call it first.',
       handler: () => app.manifest(app.publicUrl || ''),
     }),
     defineTool({
-      name: 'whoami', readOnly: true, instant: true, label: 'Quién soy',
+      name: 'whoami', readOnly: true, instant: true, label: 'Who am I',
       description: 'Who is calling: user, organization, actor (user, voice or agent) and whether this connection may approve permissions.',
       handler: (ctx) => ({ userId: ctx.userId, tenantId: ctx.tenantId, actor: ctx.actor, via: ctx.via, approver: !!ctx.approver, agentId: ctx.agentId, screens: app.screens.list(ctx).map((s) => ({ device: s.device, label: s.label, activeAt: s.activeAt })) }),
     }),
     verbTool('state', { level: 'free', description: 'What the user sees right now on their open screen: the section, its panels and every control (id, kind, label, value). Use the ids with ui_set and ui_click.', input: { type: 'object', properties: { all: { type: 'boolean', description: 'include menus and headers' }, device }, additionalProperties: false } }),
-    verbTool('open', { level: 'free', phrases: ['abre…', 'llévame a…', 'muéstrame…'], description: `Open a section of the app on the user's screen${sectionIds.length ? ` (${sectionIds.join(', ')})` : ''}, optionally with an item id or params.`, input: { type: 'object', required: ['section'], properties: { section: sectionIds.length ? { type: 'string', enum: sectionIds } : { type: 'string' }, id: { type: 'string' }, params: { type: 'object' }, device }, additionalProperties: false } }),
+    verbTool('open', { level: 'free', phrases: ['open…', 'take me to…', 'show me…'], description: `Open a section of the app on the user's screen${sectionIds.length ? ` (${sectionIds.join(', ')})` : ''}, optionally with an item id or params.`, input: { type: 'object', required: ['section'], properties: { section: sectionIds.length ? { type: 'string', enum: sectionIds } : { type: 'string' }, id: { type: 'string' }, params: { type: 'object' }, device }, additionalProperties: false } }),
     verbTool('set', { level: 'write', description: 'Set a value on a control of the open screen (type in a field, pick an option, move a slider, tick a box). Get control ids from ui_state.', input: { type: 'object', required: ['control', 'value'], properties: { control: { type: 'string' }, value: { type: ['string', 'number', 'boolean'] }, device }, additionalProperties: false } }),
     verbTool('click', { level: 'write', description: 'Press a button or link on the open screen. Delicate buttons ask the user first. Get control ids from ui_state.', input: { type: 'object', required: ['control'], properties: { control: { type: 'string' }, device }, additionalProperties: false } }),
     verbTool('scroll', { level: 'free', description: 'Scroll the open screen to top, bottom or a control id.', input: { type: 'object', required: ['to'], properties: { to: { type: 'string' }, device }, additionalProperties: false } }),
     verbTool('highlight', { level: 'free', description: 'Point something out to the user: outline a control with an optional short text.', input: { type: 'object', required: ['control'], properties: { control: { type: 'string' }, text: { type: 'string', maxLength: 140 }, device }, additionalProperties: false } }),
     verbTool('notify', { level: 'free', description: 'Show a short message on the open screen.', input: { type: 'object', required: ['text'], properties: { text: { type: 'string', maxLength: 300 }, level: { type: 'string', enum: ['info', 'success', 'warning', 'error'] }, device }, additionalProperties: false } }),
     defineTool({
-      name: 'approvals_pending', readOnly: true, instant: true, label: 'Permisos pendientes',
+      name: 'approvals_pending', readOnly: true, instant: true, label: 'Pending permissions',
       description: 'What is waiting for the user\'s permission right now. A hub that may approve polls this.',
       handler: (ctx) => { if (ctx.approver) app.permissions.approverPolled(ctx); return app.permissions.pendingFor(ctx); },
     }),
     defineTool({
-      name: 'approval_decide', level: 'write', instant: true, label: 'Responder un permiso',
+      name: 'approval_decide', level: 'write', instant: true, label: 'Answer a permission',
       description: 'Answer a pending permission for the user: once, always or deny. Only a connection the user marked "may approve" can allow; agents never approve; critical actions are approved only with a click on the app screen.',
       input: { type: 'object', required: ['id', 'decision'], properties: { id: { type: 'string' }, decision: { type: 'string', enum: ['once', 'always', 'deny'] }, via: { type: 'string', enum: ['click', 'voice'] } }, additionalProperties: false },
       handler: (ctx, a) => app.permissions.decide(ctx, a.id, a.decision, { via: a.via || 'click' }),
     }),
     defineTool({
-      name: 'permissions_list', readOnly: true, instant: true, label: 'Ver permisos',
+      name: 'permissions_list', readOnly: true, instant: true, label: 'View permissions',
       description: 'The user\'s permission settings: each action, its level and whether it asks, is allowed or denied, and whether the voice may do it.',
       handler: (ctx) => app.permissions.list(ctx),
     }),
     defineTool({
-      name: 'permission_set', level: 'write', tags: ['permissions'], label: 'Cambiar un permiso',
+      name: 'permission_set', level: 'write', tags: ['permissions'], label: 'Change a permission',
       description: 'Change one permission setting (ask, allow, deny). An AI can only make it stricter, and only through a connection the user marked "may approve".',
       input: { type: 'object', required: ['key', 'value'], properties: { key: { type: 'string' }, value: { type: 'string', enum: ['ask', 'allow', 'deny'] } }, additionalProperties: false },
       handler: (ctx, a) => app.permissions.set(ctx, a.key, a.value),
     }),
     defineTool({
-      name: 'audit_log', readOnly: true, label: 'Bitácora',
+      name: 'audit_log', readOnly: true, label: 'Audit log',
       description: 'Recent entries of the audit log: who did what (user, voice or agent), when, and the result.',
       input: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 200 } }, additionalProperties: false },
       handler: (ctx, a) => app.audit.list(ctx.tenantId, { limit: a.limit || 30 }),

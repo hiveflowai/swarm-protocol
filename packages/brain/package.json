@@ -1,10 +1,10 @@
 {
-  "name": "@hiveflow/swarm-brain",
+  "name": "@swarmprotocol/brain",
   "version": "0.1.0",
   "description": "Swarm Protocol brain: one markdown brain per organization with private notes per person, frontmatter, [[wikilinks]], backlinks, search and brain_* tools that respect visibility and permissions.",
   "type": "module",
   "exports": { ".": "./src/index.js" },
   "files": ["src"],
-  "dependencies": { "@hiveflow/swarm-core": "0.1.0", "yaml": "2.9.1" },
+  "dependencies": { "@swarmprotocol/core": "0.1.0", "yaml": "2.9.1" },
   "license": "Apache-2.0"
 }

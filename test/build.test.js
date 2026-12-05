@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { doctor, appSkill, appSkillFromUrl, writeSkill, toolsFromOpenAPI, proposeApi } from '@hiveflow/swarm-build';
-import { SkillLibrary } from '@hiveflow/swarm-skills';
-import { createSwarmApp } from '@hiveflow/swarm-server';
-import { mockProvider } from '@hiveflow/swarm-llm';
-import { voicePlugin } from '@hiveflow/swarm-voice';
+import { doctor, appSkill, appSkillFromUrl, writeSkill, toolsFromOpenAPI, proposeApi } from '@swarmprotocol/build';
+import { SkillLibrary } from '@swarmprotocol/skills';
+import { createSwarmApp } from '@swarmprotocol/server';
+import { mockProvider } from '@swarmprotocol/llm';
+import { voicePlugin } from '@swarmprotocol/voice';
 import { startFixture } from './helpers/fixture.js';
 
 const run = promisify(execFile);

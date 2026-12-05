@@ -1,6 +1,6 @@
 // Small HTTP helpers shared by the server, voice and examples. No framework needed; the
 // handler works with node:http, Express, Fastify (raw) or anything that passes (req, res).
-import { SwarmError } from '@hiveflow/swarm-core';
+import { SwarmError } from '@swarmprotocol/core';
 
 export function send(res, status, body, headers = {}) {
   if (res.headersSent) return;

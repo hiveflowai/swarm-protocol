@@ -1,6 +1,6 @@
 ---
 name: app-investal
-description: "Use Investal for the user: Aprende a invertir: mercados, gráficas, noticias, simulador de 1,000,000 USD, backtests, coach y tutor. Read this before calling its tools, moving its screen or talking to it by voice."
+description: "Use Investal for the user: Learn to invest: markets, charts, news, a 1,000,000 USD simulator, backtests, coach and tutor. Read this before calling its tools, moving its screen or talking to it by voice."
 license: Apache-2.0
 metadata:
   swarm.kind: app
@@ -12,7 +12,7 @@ metadata:
 
 # Investal
 
-Aprende a invertir: mercados, gráficas, noticias, simulador de 1,000,000 USD, backtests, coach y tutor
+Learn to invest: markets, charts, news, a 1,000,000 USD simulator, backtests, coach and tutor
 
 ## Start here
 1. Call `app_manifest` (or read references/mcp.md) to see the screens and rules.
@@ -21,60 +21,60 @@ Aprende a invertir: mercados, gráficas, noticias, simulador de 1,000,000 USD, b
 4. Never by voice: delete, credentials, billing.
 
 ## What you can do
-- `user_set_level`: Cambia el nivel del usuario, que ajusta cuánto explica el tutor: novato, intermedio o pro.
-- `market_quote`: Precio actual y cambio del día de uno o varios símbolos (acciones, ETFs, índices ^GSPC, oro GC=F, divisas USDMXN=X, cripto BTC-USD, Polymark
-- `market_candles`: Velas OHLCV de un símbolo. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (opcional): 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max.
-- `market_search`: Busca símbolos por nombre o ticker en todas las bolsas.
-- `market_overview`: Panorama de mercados: índices, ETFs, acciones grandes, materias primas, divisas y cripto, con su cambio del día.
-- `market_analyze`: Análisis técnico de un símbolo: tendencia, RSI, MACD, volatilidad, volumen, soportes/resistencias, patrones de velas, puntaje -100..100 y pl
-- `market_explain`: El tutor explica la gráfica de un símbolo en palabras, al nivel del usuario, con noticias y sus memorias.
-- `instrument_info`: Ficha de un instrumento como la da un bróker: tipo (acción, ETF, futuro, forex, opción, bono, fondo, cripto), multiplicador del contrato, ti
-- `asset_classes`: Qué se puede operar en Investal por clase de activo, con ejemplos de símbolos: acciones (EE.UU. y BMV), ETFs, futuros (índices, metales, ene
-- `options_chain`: Cadena de opciones REAL (Yahoo, con bid/ask, volumen, interés abierto y volatilidad implícita) de un subyacente, con griegas (delta, gamma, 
-- `news`: Noticias recientes (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Financiero, Google News) con sentimiento -1..1. Filtra por sím
-- `polymarket_list`: Mercados de predicción activos de Polymarket, por volumen. Cada uno se opera en el simulador como PM:<slug> (Sí) o PM:<slug>:NO.
-- `polymarket_market`: Detalle de un mercado de Polymarket: pregunta, resultados, probabilidades, volumen y fecha de cierre.
-- `watchlist_get`: Watchlist de la organización con precios actuales (y la sección de cada símbolo si vino de TradingView).
-- `watchlist_import`: Importa una watchlist exportada de TradingView (el .txt de "Download list as TXT": símbolos con bolsa, separados por comas, secciones con ##
-- `watchlist_add`: Agrega uno o varios símbolos a la watchlist (opcional: en una sección, p. ej. "Oro" o "Tecnología"). Con check: true solo agrega los que tie
-- `watchlist_update`: Edita un símbolo de la watchlist: cambiarlo de sección (section; vacío lo deja sin sección), renombrar una sección completa (renameSection +
-- `watchlist_remove`: Quita uno o varios símbolos de la watchlist, o una sección completa (section).
-- `watchlist_reorder`: Ordena la watchlist a mano: symbols en el orden deseado (los que no pongas quedan después, en su orden actual). Para mover uno solo: symbol 
-- `watchlist_sort`: Ordena la watchlist (y guarda ese orden) por symbol (A-Z), changePct (cambio del día), price o section. desc: true para de mayor a menor.
-- `watchlist_clear`: Vacía la watchlist completa. Pide confirm: true.
-- `sim_portfolio`: Cuenta del simulador (empieza con 1,000,000 USD): efectivo, valor, posiciones con P&L y estadísticas.
-- `sim_preview`: Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta el stop y qué reglas tuyas rompe.
-- `sim_order`: Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop quedan esperando. Con stopLoss/takeProfit crea las órdenes 
-- `sim_orders`: Órdenes del simulador (todas o por estado: open, filled, cancelled, rejected).
-- `sim_cancel`: Cancela una orden abierta del simulador.
-- `sim_trades`: Operaciones cerradas con su P&L, contexto de entrada/salida y revisión del coach.
-- `sim_ledger`: Registro de efectivo del simulador: cada movimiento (apertura, compras, ventas, comisiones, depósitos, retiros, reinicios, liquidaciones) co
-- `sim_cash`: Deposita o retira dinero ficticio del simulador. También ajusta el capital inicial, así el P&L no se infla.
-- `sim_modify`: Mueve una orden abierta del simulador (límite, stop, stop-loss u objetivo): nuevo precio y/o cantidad. Es lo que pasa al arrastrar su línea 
-- `sim_bracket`: Pone, mueve o quita el stop-loss y el objetivo de una posición abierta (null o vacío lo quita).
-- `sim_equity`: Curva de capital del simulador.
-- `sim_reset`: Reinicia el simulador a 1,000,000 USD: cierra posiciones y cancela órdenes. El historial de operaciones y lecciones se conserva.
-- `backtest_list`: Estrategias disponibles para backtest, con parámetros y explicación.
-- `backtest_run`: Backtest de una estrategia en un símbolo con 1,000,000 USD, comisiones y deslizamiento. Devuelve métricas (CAGR, Sharpe, drawdown, % acierto
-- `backtest_optimize`: Optimiza los parámetros de una estrategia (walk-forward: 70% para ajustar, 30% para probar) y dice si hay sobreajuste.
-- `backtest_history`: Backtests que ha corrido la organización.
-- `coach_lessons`: Lecciones que el coach sacó de las operaciones cerradas.
-- `coach_rules`: Reglas activas del trader (las pone el usuario o las ajusta el coach con sus resultados).
-- `coach_learn`: El coach revisa todo el historial, encuentra en qué condiciones pierde dinero el trader y ajusta sus reglas.
+- `user_set_level`: Changes the user's level, which sets how much the tutor explains: beginner, intermediate or pro.
+- `market_quote`: Current price and day change of one or more symbols (stocks, ETFs, indices ^GSPC, gold GC=F, currencies USDMXN=X, crypto BTC-USD, Polymarket
+- `market_candles`: OHLCV candles of a symbol. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (optional): 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max.
+- `market_search`: Searches symbols by name or ticker across all exchanges.
+- `market_overview`: Market overview: indices, ETFs, large stocks, commodities, currencies and crypto, with their day change.
+- `market_analyze`: Technical analysis of a symbol: trend, RSI, MACD, volatility, volume, support/resistance, candlestick patterns, a -100..100 score and a prac
+- `market_explain`: The tutor explains a symbol's chart in words, at the user's level, with news and the user's memories.
+- `instrument_info`: An instrument's spec sheet as a broker gives it: kind (stock, ETF, future, forex, option, bond, fund, crypto), contract multiplier, tick and
+- `asset_classes`: What can be traded in Investal by asset class, with example symbols: stocks (US and Mexican BMV), ETFs, futures (indices, metals, energy, gr
+- `options_chain`: REAL option chain (Yahoo, with bid/ask, volume, open interest and implied volatility) of an underlying, with Greeks (delta, gamma, theta, ve
+- `news`: Recent news (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Financiero, Google News) with sentiment -1..1. Filter by symbol or to
+- `polymarket_list`: Active Polymarket prediction markets, by volume. Each one trades in the simulator as PM:<slug> (Yes) or PM:<slug>:NO.
+- `polymarket_market`: Detail of a Polymarket market: question, outcomes, probabilities, volume and closing date.
+- `watchlist_get`: The organization's watchlist with current prices (and each symbol's section if it came from TradingView).
+- `watchlist_import`: Imports a watchlist exported from TradingView (the .txt from "Download list as TXT": symbols with exchange, comma-separated, sections marked
+- `watchlist_add`: Adds one or more symbols to the watchlist (optionally in a section, e.g. "Gold" or "Tech"). With check: true it only adds the ones that have
+- `watchlist_update`: Edits a watchlist symbol: move it to another section (section; empty leaves it without one), rename a whole section (renameSection + the new
+- `watchlist_remove`: Removes one or more symbols from the watchlist, or a whole section (section).
+- `watchlist_reorder`: Orders the watchlist by hand: symbols in the desired order (the ones you leave out go after, in their current order). To move just one: symb
+- `watchlist_sort`: Sorts the watchlist (and saves that order) by symbol (A-Z), changePct (day change), price or section. desc: true for highest to lowest.
+- `watchlist_clear`: Empties the whole watchlist. Requires confirm: true.
+- `sim_portfolio`: The simulator account (starts with 1,000,000 USD): cash, value, positions with P&L, and statistics.
+- `sim_preview`: Explains an order before placing it: cost, commission, how much you lose if the stop is hit, and which of your rules it breaks.
+- `sim_order`: Places an order in the simulator (paper money). Market fills now; limit/stop wait. With stopLoss/takeProfit it creates the exit orders.
+- `sim_orders`: Simulator orders (all, or by status: open, filled, cancelled, rejected).
+- `sim_cancel`: Cancels an open simulator order.
+- `sim_trades`: Closed trades with their P&L, entry/exit context and the coach's review.
+- `sim_ledger`: The simulator's cash register: every movement (opening, buys, sells, commissions, deposits, withdrawals, resets, settlements) with the balan
+- `sim_cash`: Deposits or withdraws paper money in the simulator. It also adjusts the starting capital, so P&L is not inflated.
+- `sim_modify`: Moves an open simulator order (limit, stop, stop-loss or target): new price and/or quantity. It is what happens when you drag its line on th
+- `sim_bracket`: Sets, moves or removes the stop-loss and target of an open position (null or empty removes it).
+- `sim_equity`: The simulator's equity curve.
+- `sim_reset`: Resets the simulator to 1,000,000 USD: closes positions and cancels orders. The trade history and lessons are kept.
+- `backtest_list`: Strategies available for backtesting, with parameters and an explanation.
+- `backtest_run`: Backtests a strategy on a symbol with 1,000,000 USD, commissions and slippage. Returns metrics (CAGR, Sharpe, drawdown, win rate, profit fac
+- `backtest_optimize`: Optimizes a strategy's parameters (walk-forward: 70% to fit, 30% to test) and says whether it is overfitted.
+- `backtest_history`: Backtests the organization has run.
+- `coach_lessons`: Lessons the coach drew from closed trades.
+- `coach_rules`: The trader's active rules (set by the user or adjusted by the coach from their results).
+- `coach_learn`: The coach reviews the whole history, finds the conditions in which the trader loses money and adjusts their rules.
 - …and 13 more in references/mcp.md
 
 ## Screens
-- `inicio`: Inicio — resumen: cuenta, watchlist y lecciones
-- `mercados`: Mercados — panorama y watchlist con precios
-- `grafica`: Gráfica — velas de un símbolo con indicadores y análisis
-- `noticias`: Noticias — noticias con sentimiento, por símbolo o tema
-- `polymarket`: Polymarket — mercados de predicción
-- `simulador`: Simulador — cuenta de 1,000,000 USD: órdenes, posiciones, operaciones
-- `algoritmos`: Algoritmos — backtests de estrategias
-- `coach`: Coach — lecciones y reglas del trader
-- `aprender`: Aprender — glosario, ruta y tutor
-- `cerebro`: Cerebro — notas de la organización y personales
-- `ajustes`: Ajustes — IA, voz, permisos, conexiones y bitácora
+- `home`: Home — summary: account, watchlist and lessons
+- `markets`: Markets — overview and watchlist with prices
+- `chart`: Chart — candles of a symbol with indicators and analysis
+- `news`: News — news with sentiment, by symbol or topic
+- `polymarket`: Polymarket — prediction markets
+- `simulator`: Simulator — 1,000,000 USD account: orders, positions, trades
+- `algorithms`: Algorithms — strategy backtests
+- `coach`: Coach — the trader's lessons and rules
+- `learn`: Learn — glossary, learning path and tutor
+- `brain`: Brain — organization and personal notes
+- `settings`: Settings — AI, voice, permissions, connections and audit log
 
 ## References
 - [API](references/api.md): REST endpoints, auth and errors.

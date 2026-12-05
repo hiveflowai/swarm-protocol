@@ -1,11 +1,11 @@
 // A tiny Swarm app for tests: sessions by cookie, tokens by bearer, a notes "database".
 import http from 'node:http';
-import { defineTool } from '@hiveflow/swarm-core';
-import { createSwarmApp, cookies, bearer, OAuthServer } from '@hiveflow/swarm-server';
-import { SkillLibrary } from '@hiveflow/swarm-skills';
+import { defineTool } from '@swarmprotocol/core';
+import { createSwarmApp, cookies, bearer, OAuthServer } from '@swarmprotocol/server';
+import { SkillLibrary } from '@swarmprotocol/skills';
 
 export async function startFixture(opts = {}) {
-  const notes = new Map([['n1', { id: 'n1', text: 'hola' }]]);
+  const notes = new Map([['n1', { id: 'n1', text: 'hello' }]]);
   const sessions = new Map([['s-alice', { userId: 'alice', tenantId: 'acme', email: 'alice@example.com' }], ['s-bob', { userId: 'bob', tenantId: 'acme', email: 'bob@example.com' }]]);
   const tokens = new Map([
     ['t-agent', { userId: 'alice', tenantId: 'acme', tokenId: 'k1', approver: false }],
@@ -26,8 +26,8 @@ export async function startFixture(opts = {}) {
   const app = createSwarmApp({
     name: 'Fixture', version: '1.0.0', description: 'test app', tools, skills, oauth,
     approvalWaitMs: opts.approvalWaitMs || 3000,
-    ui: { sections: [{ id: 'home', label: 'Inicio' }, { id: 'notes', label: 'Notas' }] },
-    voice: { hint: 'Di "abre notas".', language: 'es' },
+    ui: { sections: [{ id: 'home', label: 'Home' }, { id: 'notes', label: 'Notes' }] },
+    voice: { hint: 'Say "open notes".', language: 'en' },
     auth: (req) => {
       const t = bearer(req);
       if (t && tokens.has(t)) return { ...tokens.get(t), via: 'token' };

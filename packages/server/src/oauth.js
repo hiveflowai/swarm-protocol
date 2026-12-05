@@ -1,10 +1,10 @@
-// OAuth 2.1 for the MCP endpoint, so Claude, ChatGPT, Hiveflow or Panal connect with a URL and a
+// OAuth 2.1 for the MCP endpoint, so Claude, ChatGPT or any MCP client or hub connects with a URL and a
 // sign-in instead of a pasted token: discovery (RFC 9728 + RFC 8414), dynamic client registration
 // (RFC 7591), authorization code with PKCE S256 only, rotating refresh tokens, public clients only.
 // "May approve permissions" is a checkbox the person ticks on the consent screen, never a default.
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { SwarmError } from '@hiveflow/swarm-core';
+import { SwarmError } from '@swarmprotocol/core';
 
 const ACCESS_S = 3600;
 const REFRESH_MS = 90 * 24 * 3600e3;
@@ -32,9 +32,11 @@ export class OAuthServer {
    * @param {string} o.appName shown on the consent screen
    * @param {string|DatabaseSync} [o.db] sqlite path or handle (default in memory)
    * @param {string} [o.scope] the one scope this resource uses
+   * @param {object} [o.strings] consent/error page texts merged over DEFAULT_OAUTH_STRINGS (to localize them)
    */
-  constructor({ appName = 'Swarm app', db = ':memory:', scope = 'mcp' } = {}) {
+  constructor({ appName = 'Swarm app', db = ':memory:', scope = 'mcp', strings } = {}) {
     this.appName = appName;
+    this.strings = { ...DEFAULT_OAUTH_STRINGS, ...(strings || {}) };
     this.scope = scope;
     this.db = typeof db === 'string' ? new DatabaseSync(db) : db;
     this.db.exec(`
@@ -84,9 +86,9 @@ export class OAuthServer {
   /** GET /oauth/authorize. `who` is the signed-in person ({userId, tenantId, email}) or null. */
   authorize(q, who) {
     const client = this.client(q.get('client_id'));
-    if (!client) return { page: errorPage(this.appName, 'This application is not registered.') };
+    if (!client) return { page: errorPage(this.appName, this.strings.notRegistered, this.strings) };
     const redirect = q.get('redirect_uri') || (client.redirect_uris.length === 1 ? client.redirect_uris[0] : '');
-    if (!client.redirect_uris.includes(redirect)) return { page: errorPage(this.appName, 'The return address does not match the one the application registered.') };
+    if (!client.redirect_uris.includes(redirect)) return { page: errorPage(this.appName, this.strings.badRedirect, this.strings) };
     const back = (params) => ({ redirect: withParams(redirect, { ...params, state: q.get('state') || undefined }) });
     if (q.get('response_type') !== 'code') return back({ error: 'unsupported_response_type' });
     if (!q.get('code_challenge') || q.get('code_challenge_method') !== 'S256') return back({ error: 'invalid_request', error_description: 'PKCE with S256 is required' });
@@ -94,13 +96,13 @@ export class OAuthServer {
     for (const [k, v] of this.pending) if (Date.now() - v.at > PENDING_MS) this.pending.delete(k);
     const pid = b64url(crypto.randomBytes(18));
     this.pending.set(pid, { userId: who.userId, tenantId: who.tenantId ?? null, client, at: Date.now(), params: { redirect, state: q.get('state') || null, challenge: q.get('code_challenge'), resource: q.get('resource') || null } });
-    return { page: consentPage(this.appName, { pid, client, redirect, email: who.email }) };
+    return { page: consentPage(this.appName, { pid, client, redirect, email: who.email }, this.strings) };
   }
 
   /** POST /oauth/authorize from the consent screen (same origin, signed in). */
   decide(form, who) {
     const p = this.pending.get(String(form.request || ''));
-    if (!p || p.userId !== who?.userId || Date.now() - p.at > PENDING_MS) return { page: errorPage(this.appName, 'The request expired. Connect again from the application.') };
+    if (!p || p.userId !== who?.userId || Date.now() - p.at > PENDING_MS) return { page: errorPage(this.appName, this.strings.expired, this.strings) };
     this.pending.delete(String(form.request));
     const { redirect, state, challenge, resource } = p.params;
     if (form.decision !== 'allow') return { redirect: withParams(redirect, { error: 'access_denied', state: state || undefined }) };
@@ -166,16 +168,37 @@ export class OAuthServer {
 }
 
 const CSS = 'body{margin:0;font-family:system-ui,sans-serif;background:#0b0f14;color:#e6edf3;display:grid;place-items:center;min-height:100vh}main{width:min(420px,92vw);background:#111821;border:1px solid #223042;border-radius:14px;padding:24px}h1{font-size:18px;margin:0 0 12px}p{color:#9fb0c3;line-height:1.5;font-size:14px}label{display:flex;gap:8px;font-size:13px;background:#1a2330;border:1px solid #2b3a4e;border-radius:10px;padding:10px;margin:14px 0}small{display:block;color:#f0b429;margin-top:4px}.row{display:flex;gap:8px;margin-top:16px}button{flex:1;padding:10px;border-radius:10px;border:1px solid #2b3a4e;background:#1a2330;color:#e6edf3;font-size:14px;cursor:pointer}button.ok{background:#2f81f7;border-color:#2f81f7;color:#fff}';
-function consentPage(appName, { pid, client, redirect, email }) {
+
+/** Texts of the consent and error pages. Override any of them with the `strings` option of OAuthServer. */
+export const DEFAULT_OAUTH_STRINGS = {
+  lang: 'en',
+  title: (appName) => `Connect to ${appName}`,
+  /** gets already-escaped names, returns HTML */
+  heading: (clientName, appName) => `Connect <b>${clientName}</b> to ${appName}?`,
+  body: (appName) => `It will be able to use the tools of ${appName} through MCP on your behalf and move your screen. Delicate actions still ask for your permission.`,
+  account: 'Account',
+  returnsTo: 'Returns to',
+  approver: 'May approve permissions',
+  approverHint: 'Only for your own hub, never for an agent.',
+  cancel: 'Cancel',
+  allow: 'Allow',
+  errorHeading: 'Could not connect',
+  notRegistered: 'This application is not registered.',
+  badRedirect: 'The return address does not match the one the application registered.',
+  expired: 'The request expired. Connect again from the application.',
+};
+const fill = (v, ...args) => (typeof v === 'function' ? v(...args) : String(v));
+
+function consentPage(appName, { pid, client, redirect, email }, t = DEFAULT_OAUTH_STRINGS) {
   const host = (() => { try { return new URL(redirect).host; } catch { return redirect; } })();
-  return `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conectar con ${esc(appName)}</title><style>${CSS}</style>
-<main><h1>¿Conectar <b>${esc(client.name)}</b> con ${esc(appName)}?</h1>
-<p>Podrá usar las herramientas de ${esc(appName)} por MCP en tu nombre y mover tu pantalla. Lo delicado te sigue pidiendo permiso.</p>
-<p>Cuenta: <b>${esc(email || '')}</b><br>Regresa a: <code>${esc(host)}</code></p>
+  return `<!doctype html><html lang="${esc(t.lang)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fill(t.title, appName))}</title><style>${CSS}</style>
+<main><h1>${fill(t.heading, esc(client.name), esc(appName))}</h1>
+<p>${esc(fill(t.body, appName))}</p>
+<p>${esc(t.account)}: <b>${esc(email || '')}</b><br>${esc(t.returnsTo)}: <code>${esc(host)}</code></p>
 <form method="post" action="/oauth/authorize"><input type="hidden" name="request" value="${esc(pid)}">
-<label><input type="checkbox" name="approver" value="1"><span>Puede aprobar permisos<small>Solo para tu hub (Hiveflow o Panal), nunca para un agente.</small></span></label>
-<div class="row"><button name="decision" value="deny">Cancelar</button><button class="ok" name="decision" value="allow">Permitir</button></div></form></main></html>`;
+<label><input type="checkbox" name="approver" value="1"><span>${esc(t.approver)}<small>${esc(t.approverHint)}</small></span></label>
+<div class="row"><button name="decision" value="deny">${esc(t.cancel)}</button><button class="ok" name="decision" value="allow">${esc(t.allow)}</button></div></form></main></html>`;
 }
-export function errorPage(appName, msg) {
-  return `<!doctype html><html lang="es"><meta charset="utf-8"><title>${esc(appName)}</title><style>${CSS}</style><main><h1>No se pudo conectar</h1><p>${esc(msg)}</p></main></html>`;
+export function errorPage(appName, msg, t = DEFAULT_OAUTH_STRINGS) {
+  return `<!doctype html><html lang="${esc(t.lang)}"><meta charset="utf-8"><title>${esc(appName)}</title><style>${CSS}</style><main><h1>${esc(t.errorHeading)}</h1><p>${esc(msg)}</p></main></html>`;
 }

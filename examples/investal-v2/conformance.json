@@ -1,8 +1,8 @@
 {
   "app": "Investal",
-  "base": "http://127.0.0.1:56576",
+  "base": "http://127.0.0.1:61941",
   "protocol": "swarm/0.1",
-  "at": "2026-12-05T00:39:13.939Z",
+  "at": "2026-12-05T19:20:15.827Z",
   "verdict": "conformant",
   "summary": {
     "pass": 27,
@@ -237,7 +237,7 @@
       "area": "ui",
       "level": "should",
       "auto": false,
-      "title": "The person sees what the AI touches (highlight with 'voz'/'agente' label) and an activity log",
+      "title": "The person sees what the AI touches (highlight with 'voice'/'agent' label) and an activity log",
       "how": "drive ui_click by voice and watch the screen",
       "status": "manual",
       "detail": "check by hand"
@@ -287,7 +287,7 @@
       "area": "voice",
       "level": "should",
       "auto": false,
-      "title": "A real call: 'abre <sección>' moves the screen, a delicate action shows the card, results are spoken in order",
+      "title": "A real call: 'open <section>' moves the screen, a delicate action shows the card, results are spoken in order",
       "how": "live call with the configured provider",
       "status": "manual",
       "detail": "check by hand"

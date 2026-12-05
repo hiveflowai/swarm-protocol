@@ -3,8 +3,8 @@
 // so no real data changes, and the never-by-voice check is refused before any handler runs.
 // Still: point it at a test organization, not production data.
 import fs from 'node:fs';
-import { validate, UI_VERBS } from '@hiveflow/swarm-core';
-import manifestSchema from '@hiveflow/swarm-core/schemas/app-manifest.schema.json' with { type: 'json' };
+import { validate, UI_VERBS } from '@swarmprotocol/core';
+import manifestSchema from '@swarmprotocol/core/schemas/app-manifest.schema.json' with { type: 'json' };
 
 const here = new URL('..', import.meta.url);
 export const checklist = JSON.parse(fs.readFileSync(new URL('checklist.json', here), 'utf8'));

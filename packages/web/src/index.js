@@ -2,14 +2,36 @@
 // sets values and presses buttons for the voice or an agent, asks permission for delicate controls,
 // shows the permission card, and confirms (ack) every verb to the server.
 //
-//   import { startSwarmPage } from '@hiveflow/swarm-web';
-//   const swarm = startSwarmPage({ sections: { home: { label: 'Inicio', open: () => go('home') } } });
+//   import { startSwarmPage } from '@swarmprotocol/web';
+//   const swarm = startSwarmPage({ sections: { home: { label: 'Home', open: () => go('home') } } });
+//
+// UI texts are English by default; pass `strings` (merged over DEFAULT_STRINGS) to localize them.
 //
 // Mark controls in your HTML: data-swarm="order-send" (stable id), data-swarm-level="sensitive"
 // (asks before the AI presses it), data-swarm-never (the AI never touches it).
 
 const DEFAULT_NEVER = ['input[type="password"]', 'input[type="file"]', '[data-swarm-never]', '[data-swarm-never] *', '.swarm-consent', '.swarm-consent *'];
 const CONTROL_SEL = 'button, input, select, textarea, a[href], [role="button"], [role="tab"], [role="switch"], [data-swarm]';
+
+/** Texts shown on the page. Override any of them with the `strings` option. */
+export const DEFAULT_STRINGS = {
+  actorBadge: { agent: 'agent', voice: 'voice', user: 'you' },
+  actorName: { voice: 'The voice', agent: 'An agent', user: 'You' },
+  actorUnknown: 'The AI',
+  permissionsRegion: 'Permissions',
+  permissionTitle: '✋ Permission',
+  wants: 'wants to',
+  criticalWarning: 'Critical action: it always asks, and you can only approve it with a click.',
+  allowOnce: 'Allow once',
+  allowAlways: 'Allow always',
+  deny: 'Deny',
+};
+/** Merges app texts over the English defaults (one level deep for the actor maps). */
+export function mergeStrings(strings = {}) {
+  const out = { ...DEFAULT_STRINGS, ...strings };
+  for (const k of ['actorBadge', 'actorName']) out[k] = { ...DEFAULT_STRINGS[k], ...(strings[k] || {}) };
+  return out;
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,11 +129,13 @@ export function connect({ base = '', headers = {}, device = 'web', label = docum
  * @param {() => Element} [o.root] where the current section lives
  * @param {string} [o.base] server base URL
  * @param {(entry:object)=>void} [o.onActivity]
+ * @param {object} [o.strings] texts merged over DEFAULT_STRINGS
  */
 export function createUi(o = {}) {
   const sections = o.sections || {};
   const ops = o.ops || {};
   const sensitive = o.sensitive || [];
+  const txt = mergeStrings(o.strings);
   const never = [...DEFAULT_NEVER, ...(o.never || [])];
   const root = o.root || (() => document.querySelector('[data-swarm-section].active, main') || document.body);
   let auto = 0;
@@ -175,7 +199,7 @@ export function createUi(o = {}) {
     const box = document.createElement('div');
     box.className = 'swarm-touch';
     box.style.cssText = `left:${r.left - 3}px;top:${r.top - 3}px;width:${r.width + 6}px;height:${r.height + 6}px`;
-    box.innerHTML = `<span>${actor === 'agent' ? 'agente' : actor === 'voice' ? 'voz' : 'tú'}${text ? ` · ${esc(text)}` : ''}</span>`;
+    box.innerHTML = `<span>${esc(txt.actorBadge[actor] || txt.actorBadge.user)}${text ? ` · ${esc(text)}` : ''}</span>`;
     document.body.append(box);
     setTimeout(() => box.remove(), text ? 4000 : 1400);
   }
@@ -248,11 +272,11 @@ export function createUi(o = {}) {
 
 // ------------------------------------------------------------------ the permission card
 
-const ACTOR_TXT = { voice: 'La voz', agent: 'Un agente', user: 'Tú' };
-export function createConsent({ base = '', container } = {}) {
+export function createConsent({ base = '', container, strings } = {}) {
+  const txt = mergeStrings(strings);
   let box = container;
   const ensure = () => {
-    if (!box) { box = document.createElement('div'); box.className = 'swarm-consent'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Permisos'); document.body.append(box); }
+    if (!box) { box = document.createElement('div'); box.className = 'swarm-consent'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', txt.permissionsRegion); document.body.append(box); }
     return box;
   };
   function show(ev) {
@@ -261,11 +285,11 @@ export function createConsent({ base = '', container } = {}) {
     card.className = `swarm-card ${ev.level}`;
     card.dataset.id = ev.id;
     card.setAttribute('role', 'alertdialog');
-    card.innerHTML = `<div class="swarm-card-h">✋ Permiso</div>
-      <div><b>${esc(ACTOR_TXT[ev.actor] || 'La IA')}${ev.agentId ? ` (${esc(ev.agentId)})` : ''}</b> quiere: <b>${esc(ev.label)}</b></div>
+    card.innerHTML = `<div class="swarm-card-h">${esc(txt.permissionTitle)}</div>
+      <div><b>${esc(txt.actorName[ev.actor] || txt.actorUnknown)}${ev.agentId ? ` (${esc(ev.agentId)})` : ''}</b> ${esc(txt.wants)}: <b>${esc(ev.label)}</b></div>
       ${ev.summary ? `<div class="swarm-card-sum">${esc(ev.summary)}</div>` : ''}
-      ${ev.level === 'critical' ? '<div class="swarm-card-warn">Acción crítica: siempre pide permiso y solo se aprueba con un clic.</div>' : ''}
-      <div class="swarm-card-row"><button data-d="once" class="primary">Permitir una vez</button>${ev.canAllowAlways ? '<button data-d="always">Permitir siempre</button>' : ''}<button data-d="deny" class="deny">Denegar</button></div>`;
+      ${ev.level === 'critical' ? `<div class="swarm-card-warn">${esc(txt.criticalWarning)}</div>` : ''}
+      <div class="swarm-card-row"><button data-d="once" class="primary">${esc(txt.allowOnce)}</button>${ev.canAllowAlways ? `<button data-d="always">${esc(txt.allowAlways)}</button>` : ''}<button data-d="deny" class="deny">${esc(txt.deny)}</button></div>`;
     card.querySelectorAll('[data-d]').forEach((b) => { b.onclick = async () => {
       card.querySelectorAll('button').forEach((x) => { x.disabled = true; });
       try { await api('POST', `/swarm/approvals/${encodeURIComponent(ev.id)}`, { decision: b.dataset.d, via: 'click' }, { base, actor: 'user' }); }
@@ -332,12 +356,12 @@ export function embedClient(iframe, origin, { timeoutMs = 15_000 } = {}) {
 
 /**
  * Wires a page: connects the screen, runs UI verbs from the server and acks them, shows permission
- * cards and toasts. Returns { ui, consent, connection } — the voice uses ui.perform for instant verbs.
+ * cards and toasts. Pass `strings` to localize the card texts. Returns { ui, consent, connection } — the voice uses ui.perform for instant verbs.
  */
 export function startSwarmPage(o = {}) {
   injectStyle();
   const ui = createUi(o);
-  const consent = createConsent({ base: o.base });
+  const consent = createConsent({ base: o.base, strings: o.strings });
   const connection = connect({
     base: o.base, headers: o.headers, device: o.device || 'web', label: o.label,
     onStatus: o.onStatus,

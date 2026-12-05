@@ -19,7 +19,7 @@ async function getJson(url, ttlMs, headers = UA) {
   const c = cache.get(url);
   if (c && Date.now() - c.at < ttlMs) return c.value;
   const r = await fetchImpl(url, { headers, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw Object.assign(new Error(`fuente de datos respondió ${r.status}`), { status: 502 });
+  if (!r.ok) throw Object.assign(new Error(`data source answered ${r.status}`), { status: 502 });
   const value = await r.json();
   cache.set(url, { at: Date.now(), value });
   if (cache.size > 2000) cache.delete(cache.keys().next().value);
@@ -57,7 +57,7 @@ export async function candles(symbol, interval = '1d', range) {
   try {
     const j = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${rg}&interval=${iv}&includePrePost=false`, iv.endsWith('m') ? 30e3 : 5 * 60e3);
     const res = j?.chart?.result?.[0];
-    if (!res) throw new Error(j?.chart?.error?.description || 'símbolo no encontrado');
+    if (!res) throw new Error(j?.chart?.error?.description || 'symbol not found');
     const q = res.indicators?.quote?.[0] || {};
     const out = [];
     (res.timestamp || []).forEach((t, i) => {
@@ -112,19 +112,19 @@ export async function quote(symbols) {
 // ---- bonds: priced from their yield (zero-coupon), so their P&L moves when rates move ----
 async function bondCandles(symbol, interval, range) {
   const key = symbol.slice(5), b = BONDS[key];
-  if (!b) throw Object.assign(new Error(`bono desconocido: usa ${Object.keys(BONDS).map((k) => `BOND:${k}`).join(', ')}`), { status: 404 });
+  if (!b) throw Object.assign(new Error(`unknown bond: use ${Object.keys(BONDS).map((k) => `BOND:${k}`).join(', ')}`), { status: 404 });
   let ys;
   if (b.yield) ys = (await candles(b.yield, ['1d', '1wk', '1mo'].includes(interval) ? interval : '1d', range || '1y')).candles; // Yahoo: ^TNX = 4.25 means 4.25%
   else ys = await banxicoSeries(b.banxico);
   const px = (y) => +bondPrice(y, b.years, { simple: !!b.banxico }).toFixed(4);
   // a higher yield is a lower price: high and low swap
   const out = ys.map((x) => ({ time: x.time, open: px(x.open), high: px(x.low), low: px(x.high), close: px(x.close), volume: 0 }));
-  return { symbol, kind: 'bond', currency: b.currency, exchange: b.yield ? 'Tesoro de EE.UU. (rendimiento de Yahoo)' : 'Banxico (subasta primaria)', name: `${b.name} · precio por 100 de valor nominal`, interval, candles: out, yield: ys.at(-1)?.close ?? null };
+  return { symbol, kind: 'bond', currency: b.currency, exchange: b.yield ? 'US Treasury (yield from Yahoo)' : 'Banxico (primary auction)', name: `${b.name} · price per 100 of face value`, interval, candles: out, yield: ys.at(-1)?.close ?? null };
 }
 const banxicoToken = () => process.env.BANXICO_TOKEN || (() => { try { return fs.readFileSync(path.join(config.home || HOME_DIR, 'banxico.key'), 'utf8').trim() || null; } catch { return null; } })();
 async function banxicoSeries(id) {
   const token = banxicoToken();
-  if (!token) throw Object.assign(new Error('los CETES vienen de Banxico: crea un token gratis en banxico.org.mx/SieAPIRest y ponlo en BANXICO_TOKEN (o ~/.investal/banxico.key)'), { status: 501 });
+  if (!token) throw Object.assign(new Error('CETES come from Banxico: create a free token at banxico.org.mx/SieAPIRest and put it in BANXICO_TOKEN (or banxico.key in INVESTAL_HOME)'), { status: 501 });
   const to = new Date().toISOString().slice(0, 10), from = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
   const j = await getJson(`https://www.banxico.org.mx/SieAPIRest/service/v1/series/${id}/datos/${from}/${to}?token=${encodeURIComponent(token)}`, 3600e3, { accept: 'application/json', 'user-agent': 'Investal/0.1' });
   const datos = j?.bmx?.series?.[0]?.datos || [];
@@ -138,9 +138,9 @@ async function bitsoLast(symbol) {
 async function pesoCryptoCandles(symbol, interval, range) {
   const usd = await candles(symbol.replace(/-MXN$/, '-USD'), interval, range);
   const fx = (await candles('USDMXN=X', '1d', '5d')).candles.at(-1)?.close;
-  if (!fx) throw Object.assign(new Error('no tengo el tipo de cambio USD/MXN'), { status: 502 });
+  if (!fx) throw Object.assign(new Error('no USD/MXN exchange rate'), { status: 502 });
   const k = (v) => +(v * fx).toFixed(2);
-  return { ...usd, symbol, currency: 'MXN', exchange: 'Bitso (precio actual) · historia en USD × tipo de cambio', name: `${usd.name} en pesos`, candles: usd.candles.map((x) => ({ ...x, open: k(x.open), high: k(x.high), low: k(x.low), close: k(x.close) })) };
+  return { ...usd, symbol, currency: 'MXN', exchange: 'Bitso (current price) · history in USD × exchange rate', name: `${usd.name} in pesos`, candles: usd.candles.map((x) => ({ ...x, open: k(x.open), high: k(x.high), low: k(x.low), close: k(x.close) })) };
 }
 
 export async function search(q) {
@@ -166,7 +166,7 @@ export async function polymarketList({ q = '', limit = 30 } = {}) {
 }
 export async function polymarketMarket(slug) {
   const rows = await getJson(`${GAMMA}/markets?slug=${encodeURIComponent(String(slug).toLowerCase())}`, 30e3);
-  if (!rows?.length) throw Object.assign(new Error('mercado de Polymarket no encontrado'), { status: 404 });
+  if (!rows?.length) throw Object.assign(new Error('Polymarket market not found'), { status: 404 });
   return pmShape(rows[0]);
 }
 async function polymarketCandles(slug, interval) {
@@ -180,18 +180,18 @@ async function polymarketCandles(slug, interval) {
     const prev = pts[i - 1]?.p ?? pts[i].p;
     out.push({ time: pts[i].t, open: prev, high: Math.max(prev, pts[i].p), low: Math.min(prev, pts[i].p), close: pts[i].p, volume: 0 });
   }
-  return { symbol: `PM:${slug}`, kind: 'polymarket', currency: 'USDC', exchange: 'Polymarket', name: `${m.question} (${m.outcomes[0] || 'Sí'})`, interval, candles: out, market: m };
+  return { symbol: `PM:${slug}`, kind: 'polymarket', currency: 'USDC', exchange: 'Polymarket', name: `${m.question} (${m.outcomes[0] || 'Yes'})`, interval, candles: out, market: m };
 }
 
 // Lists for the Markets tab: a sensible default universe a pro would watch.
 export const UNIVERSE = {
   indices: ['^GSPC', '^NDX', '^DJI', '^RUT', '^VIX', '^MXX'],
   etfs: ['SPY', 'QQQ', 'IWM', 'DIA', 'GLD', 'SLV', 'TLT', 'XLE', 'XLF', 'ARKK', 'EEM', 'NAFTRAC.MX'],
-  acciones: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'JPM', 'WALMEX.MX', 'AMXB.MX'],
-  materias: ['GC=F', 'SI=F', 'CL=F', 'NG=F', 'HG=F'],
-  futuros: ['ES=F', 'NQ=F', 'YM=F', 'RTY=F', 'ZN=F', '6M=F', 'BTC=F'],
-  bonos: ['BOND:US3M', 'BOND:US5Y', 'BOND:US10Y', 'BOND:US30Y'],
-  fondos: ['VFIAX', 'FXAIX', 'VTSAX', 'VBTLX'],
-  divisas: ['USDMXN=X', 'EURUSD=X', 'USDJPY=X', 'GBPUSD=X', 'DX-Y.NYB'],
-  cripto: ['BTC-USD', 'ETH-USD', 'SOL-USD', 'XRP-USD', 'BTC-MXN', 'ETH-MXN'],
+  stocks: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'JPM', 'WALMEX.MX', 'AMXB.MX'],
+  commodities: ['GC=F', 'SI=F', 'CL=F', 'NG=F', 'HG=F'],
+  futures: ['ES=F', 'NQ=F', 'YM=F', 'RTY=F', 'ZN=F', '6M=F', 'BTC=F'],
+  bonds: ['BOND:US3M', 'BOND:US5Y', 'BOND:US10Y', 'BOND:US30Y'],
+  funds: ['VFIAX', 'FXAIX', 'VTSAX', 'VBTLX'],
+  currencies: ['USDMXN=X', 'EURUSD=X', 'USDJPY=X', 'GBPUSD=X', 'DX-Y.NYB'],
+  crypto: ['BTC-USD', 'ETH-USD', 'SOL-USD', 'XRP-USD', 'BTC-MXN', 'ETH-MXN'],
 };

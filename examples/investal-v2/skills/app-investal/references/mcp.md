@@ -1,6 +1,6 @@
 # Investal over MCP
 
-URL: `http://127.0.0.1:56576/mcp` (Streamable HTTP, stateless). Auth: bearer or oauth2.
+URL: `http://127.0.0.1:61941/mcp` (Streamable HTTP, stateless). Auth: bearer or oauth2.
 
 ## Tools by level
 - **free** (runs at once): `market_quote`, `market_candles`, `market_search`, `market_overview`, `market_analyze`, `market_explain`, `instrument_info`, `asset_classes`, `options_chain`, `news`, `polymarket_list`, `polymarket_market`, `watchlist_get`, `sim_portfolio`, `sim_preview`, `sim_orders`, `sim_trades`, `sim_ledger`, `sim_equity`, `backtest_list`, `backtest_optimize`, `backtest_history`, `coach_lessons`, `coach_rules`, `learn_glossary`, `learn_path`, `tutor_ask`, `repos_catalog`, `app_manifest`, `whoami`, `ui_state`, `ui_open`, `ui_scroll`, `ui_highlight`, `ui_notify`, `approvals_pending`, `permissions_list`, `audit_log`, `skills_list`, `skill_read`, `brain_search`, `brain_read`, `brain_list`
@@ -10,7 +10,7 @@ URL: `http://127.0.0.1:56576/mcp` (Streamable HTTP, stateless). Auth: bearer or 
 
 ## Every tool
 ### `user_set_level` (write)
-Cambia el nivel del usuario, que ajusta cuánto explica el tutor: novato, intermedio o pro.
+Changes the user's level, which sets how much the tutor explains: beginner, intermediate or pro.
 
 ```json
 {
@@ -18,10 +18,10 @@ Cambia el nivel del usuario, que ajusta cuánto explica el tutor: novato, interm
  "properties": {
   "level": {
    "type": "string",
-   "description": "novato | intermedio | pro",
+   "description": "beginner | intermediate | pro",
    "enum": [
-    "novato",
-    "intermedio",
+    "beginner",
+    "intermediate",
     "pro"
    ]
   }
@@ -34,7 +34,7 @@ Cambia el nivel del usuario, que ajusta cuánto explica el tutor: novato, interm
 ```
 
 ### `market_quote` (free)
-Precio actual y cambio del día de uno o varios símbolos (acciones, ETFs, índices ^GSPC, oro GC=F, divisas USDMXN=X, cripto BTC-USD, Polymarket PM:<slug>). Cada uno trae su moneda (currency, currencyName) y priceText ("54.30 MXN"): al responder, di siempre la moneda.
+Current price and day change of one or more symbols (stocks, ETFs, indices ^GSPC, gold GC=F, currencies USDMXN=X, crypto BTC-USD, Polymarket PM:<slug>). Each one carries its currency (currency, currencyName) and priceText ("54.30 MXN"): always say the currency when answering.
 
 ```json
 {
@@ -45,7 +45,7 @@ Precio actual y cambio del día de uno o varios símbolos (acciones, ETFs, índi
    "items": {
     "type": "string"
    },
-   "description": "símbolos"
+   "description": "symbols"
   }
  },
  "required": [
@@ -56,7 +56,7 @@ Precio actual y cambio del día de uno o varios símbolos (acciones, ETFs, índi
 ```
 
 ### `market_candles` (free)
-Velas OHLCV de un símbolo. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (opcional): 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max.
+OHLCV candles of a symbol. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (optional): 1d 5d 1mo 3mo 6mo 1y 2y 5y 10y max.
 
 ```json
 {
@@ -64,16 +64,16 @@ Velas OHLCV de un símbolo. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (opcion
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "interval": {
    "type": "string",
-   "description": "intervalo",
+   "description": "interval",
    "default": "1d"
   },
   "range": {
    "type": "string",
-   "description": "rango"
+   "description": "range"
   }
  },
  "required": [
@@ -84,7 +84,7 @@ Velas OHLCV de un símbolo. interval: 1m 5m 15m 30m 1h 1d 1wk 1mo. range (opcion
 ```
 
 ### `market_search` (free)
-Busca símbolos por nombre o ticker en todas las bolsas.
+Searches symbols by name or ticker across all exchanges.
 
 ```json
 {
@@ -92,7 +92,7 @@ Busca símbolos por nombre o ticker en todas las bolsas.
  "properties": {
   "q": {
    "type": "string",
-   "description": "texto"
+   "description": "text"
   }
  },
  "required": [
@@ -103,7 +103,7 @@ Busca símbolos por nombre o ticker en todas las bolsas.
 ```
 
 ### `market_overview` (free)
-Panorama de mercados: índices, ETFs, acciones grandes, materias primas, divisas y cripto, con su cambio del día.
+Market overview: indices, ETFs, large stocks, commodities, currencies and crypto, with their day change.
 
 ```json
 {
@@ -115,7 +115,7 @@ Panorama de mercados: índices, ETFs, acciones grandes, materias primas, divisas
 ```
 
 ### `market_analyze` (free)
-Análisis técnico de un símbolo: tendencia, RSI, MACD, volatilidad, volumen, soportes/resistencias, patrones de velas, puntaje -100..100 y plan de práctica con stop. Explicado según el nivel del usuario.
+Technical analysis of a symbol: trend, RSI, MACD, volatility, volume, support/resistance, candlestick patterns, a -100..100 score and a practice plan with a stop. Explained at the user's level.
 
 ```json
 {
@@ -123,11 +123,11 @@ Análisis técnico de un símbolo: tendencia, RSI, MACD, volatilidad, volumen, s
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "interval": {
    "type": "string",
-   "description": "intervalo",
+   "description": "interval",
    "default": "1d"
   }
  },
@@ -139,7 +139,7 @@ Análisis técnico de un símbolo: tendencia, RSI, MACD, volatilidad, volumen, s
 ```
 
 ### `market_explain` (free)
-El tutor explica la gráfica de un símbolo en palabras, al nivel del usuario, con noticias y sus memorias.
+The tutor explains a symbol's chart in words, at the user's level, with news and the user's memories.
 
 ```json
 {
@@ -147,11 +147,11 @@ El tutor explica la gráfica de un símbolo en palabras, al nivel del usuario, c
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "interval": {
    "type": "string",
-   "description": "intervalo",
+   "description": "interval",
    "default": "1d"
   }
  },
@@ -163,7 +163,7 @@ El tutor explica la gráfica de un símbolo en palabras, al nivel del usuario, c
 ```
 
 ### `instrument_info` (free)
-Ficha de un instrumento como la da un bróker: tipo (acción, ETF, futuro, forex, opción, bono, fondo, cripto), multiplicador del contrato, tick y su valor, margen, contrato del frente de un futuro, lote y pip de forex, moneda.
+An instrument's spec sheet as a broker gives it: kind (stock, ETF, future, forex, option, bond, fund, crypto), contract multiplier, tick and its value, margin, a future's front contract, forex lot and pip, currency.
 
 ```json
 {
@@ -171,7 +171,7 @@ Ficha de un instrumento como la da un bróker: tipo (acción, ETF, futuro, forex
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo, p. ej. GC=F, ES=F, EURUSD=X, BOND:US10Y, VFIAX, AAPL261218C00200000"
+   "description": "symbol, e.g. GC=F, ES=F, EURUSD=X, BOND:US10Y, VFIAX, AAPL261218C00200000"
   }
  },
  "required": [
@@ -182,7 +182,7 @@ Ficha de un instrumento como la da un bróker: tipo (acción, ETF, futuro, forex
 ```
 
 ### `asset_classes` (free)
-Qué se puede operar en Investal por clase de activo, con ejemplos de símbolos: acciones (EE.UU. y BMV), ETFs, futuros (índices, metales, energía, granos, bonos, divisas, cripto), forex, opciones (cadena real), bonos del Tesoro y CETES, fondos mutuos, cripto en USD y MXN, Polymarket.
+What can be traded in Investal by asset class, with example symbols: stocks (US and Mexican BMV), ETFs, futures (indices, metals, energy, grains, bonds, currencies, crypto), forex, options (real chain), Treasury bonds and CETES, mutual funds, crypto in USD and MXN, Polymarket.
 
 ```json
 {
@@ -194,7 +194,7 @@ Qué se puede operar en Investal por clase de activo, con ejemplos de símbolos:
 ```
 
 ### `options_chain` (free)
-Cadena de opciones REAL (Yahoo, con bid/ask, volumen, interés abierto y volatilidad implícita) de un subyacente, con griegas (delta, gamma, theta, vega); si no hay, precios teóricos. Los símbolos que devuelve se operan con sim_order (comprar, o vender calls cubiertos y puts con efectivo).
+REAL option chain (Yahoo, with bid/ask, volume, open interest and implied volatility) of an underlying, with Greeks (delta, gamma, theta, vega); if there is none, theoretical prices. The symbols it returns trade with sim_order (buy, or sell covered calls and cash-secured puts).
 
 ```json
 {
@@ -202,11 +202,11 @@ Cadena de opciones REAL (Yahoo, con bid/ask, volumen, interés abierto y volatil
  "properties": {
   "underlying": {
    "type": "string",
-   "description": "subyacente, p. ej. AAPL"
+   "description": "underlying, e.g. AAPL"
   },
   "expiry": {
    "type": "string",
-   "description": "vencimiento YYYY-MM-DD (opcional)"
+   "description": "expiry YYYY-MM-DD (optional)"
   }
  },
  "required": [
@@ -217,7 +217,7 @@ Cadena de opciones REAL (Yahoo, con bid/ask, volumen, interés abierto y volatil
 ```
 
 ### `news` (free)
-Noticias recientes (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Financiero, Google News) con sentimiento -1..1. Filtra por símbolo o tema.
+Recent news (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Financiero, Google News) with sentiment -1..1. Filter by symbol or topic.
 
 ```json
 {
@@ -225,11 +225,11 @@ Noticias recientes (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Fi
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo (opcional)"
+   "description": "symbol (optional)"
   },
   "q": {
    "type": "string",
-   "description": "tema (opcional)"
+   "description": "topic (optional)"
   },
   "sources": {
    "type": "array",
@@ -249,7 +249,7 @@ Noticias recientes (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Fi
   },
   "limit": {
    "type": "number",
-   "description": "máximo",
+   "description": "maximum",
    "default": 30
   }
  },
@@ -259,7 +259,7 @@ Noticias recientes (Bloomberg, CNBC, MarketWatch, Yahoo Finance, CoinDesk, El Fi
 ```
 
 ### `polymarket_list` (free)
-Mercados de predicción activos de Polymarket, por volumen. Cada uno se opera en el simulador como PM:<slug> (Sí) o PM:<slug>:NO.
+Active Polymarket prediction markets, by volume. Each one trades in the simulator as PM:<slug> (Yes) or PM:<slug>:NO.
 
 ```json
 {
@@ -267,11 +267,11 @@ Mercados de predicción activos de Polymarket, por volumen. Cada uno se opera en
  "properties": {
   "q": {
    "type": "string",
-   "description": "buscar (opcional)"
+   "description": "search (optional)"
   },
   "limit": {
    "type": "number",
-   "description": "máximo",
+   "description": "maximum",
    "default": 30
   }
  },
@@ -281,7 +281,7 @@ Mercados de predicción activos de Polymarket, por volumen. Cada uno se opera en
 ```
 
 ### `polymarket_market` (free)
-Detalle de un mercado de Polymarket: pregunta, resultados, probabilidades, volumen y fecha de cierre.
+Detail of a Polymarket market: question, outcomes, probabilities, volume and closing date.
 
 ```json
 {
@@ -289,7 +289,7 @@ Detalle de un mercado de Polymarket: pregunta, resultados, probabilidades, volum
  "properties": {
   "slug": {
    "type": "string",
-   "description": "slug del mercado"
+   "description": "market slug"
   }
  },
  "required": [
@@ -300,7 +300,7 @@ Detalle de un mercado de Polymarket: pregunta, resultados, probabilidades, volum
 ```
 
 ### `watchlist_get` (free)
-Watchlist de la organización con precios actuales (y la sección de cada símbolo si vino de TradingView).
+The organization's watchlist with current prices (and each symbol's section if it came from TradingView).
 
 ```json
 {
@@ -312,7 +312,7 @@ Watchlist de la organización con precios actuales (y la sección de cada símbo
 ```
 
 ### `watchlist_import` (write)
-Importa una watchlist exportada de TradingView (el .txt de "Download list as TXT": símbolos con bolsa, separados por comas, secciones con ###). Traduce cada símbolo al de Investal y revisa que exista. Con dryRun solo muestra la vista previa.
+Imports a watchlist exported from TradingView (the .txt from "Download list as TXT": symbols with exchange, comma-separated, sections marked with ###). Maps each symbol to Investal's and checks that it exists. With dryRun it only shows the preview.
 
 ```json
 {
@@ -320,15 +320,15 @@ Importa una watchlist exportada de TradingView (el .txt de "Download list as TXT
  "properties": {
   "text": {
    "type": "string",
-   "description": "contenido del .txt"
+   "description": "content of the .txt"
   },
   "dryRun": {
    "type": "boolean",
-   "description": "solo vista previa"
+   "description": "preview only"
   },
   "replace": {
    "type": "boolean",
-   "description": "reemplazar la watchlist actual en vez de agregar"
+   "description": "replace the current watchlist instead of adding"
   }
  },
  "required": [
@@ -339,7 +339,7 @@ Importa una watchlist exportada de TradingView (el .txt de "Download list as TXT
 ```
 
 ### `watchlist_add` (write)
-Agrega uno o varios símbolos a la watchlist (opcional: en una sección, p. ej. "Oro" o "Tecnología"). Con check: true solo agrega los que tienen precio.
+Adds one or more symbols to the watchlist (optionally in a section, e.g. "Gold" or "Tech"). With check: true it only adds the ones that have a price.
 
 ```json
 {
@@ -347,7 +347,7 @@ Agrega uno o varios símbolos a la watchlist (opcional: en una sección, p. ej. 
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "symbols": {
    "type": "array",
@@ -355,15 +355,15 @@ Agrega uno o varios símbolos a la watchlist (opcional: en una sección, p. ej. 
     "type": "string"
    },
    "maxItems": 200,
-   "description": "varios símbolos"
+   "description": "several symbols"
   },
   "section": {
    "type": "string",
-   "description": "sección (opcional)"
+   "description": "section (optional)"
   },
   "check": {
    "type": "boolean",
-   "description": "verificar que tengan precio antes de agregarlos"
+   "description": "check that they have a price before adding them"
   }
  },
  "required": [],
@@ -372,7 +372,7 @@ Agrega uno o varios símbolos a la watchlist (opcional: en una sección, p. ej. 
 ```
 
 ### `watchlist_update` (write)
-Edita un símbolo de la watchlist: cambiarlo de sección (section; vacío lo deja sin sección), renombrar una sección completa (renameSection + section nueva) o cambiar el símbolo por otro (newSymbol).
+Edits a watchlist symbol: move it to another section (section; empty leaves it without one), rename a whole section (renameSection + the new section) or swap the symbol for another (newSymbol).
 
 ```json
 {
@@ -380,19 +380,19 @@ Edita un símbolo de la watchlist: cambiarlo de sección (section; vacío lo dej
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo a editar"
+   "description": "symbol to edit"
   },
   "section": {
    "type": "string",
-   "description": "sección nueva"
+   "description": "new section"
   },
   "newSymbol": {
    "type": "string",
-   "description": "símbolo nuevo"
+   "description": "new symbol"
   },
   "renameSection": {
    "type": "string",
-   "description": "sección a renombrar (todas sus filas)"
+   "description": "section to rename (all its rows)"
   }
  },
  "required": [],
@@ -401,7 +401,7 @@ Edita un símbolo de la watchlist: cambiarlo de sección (section; vacío lo dej
 ```
 
 ### `watchlist_remove` (write)
-Quita uno o varios símbolos de la watchlist, o una sección completa (section).
+Removes one or more symbols from the watchlist, or a whole section (section).
 
 ```json
 {
@@ -409,7 +409,7 @@ Quita uno o varios símbolos de la watchlist, o una sección completa (section).
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "symbols": {
    "type": "array",
@@ -420,7 +420,7 @@ Quita uno o varios símbolos de la watchlist, o una sección completa (section).
   },
   "section": {
    "type": "string",
-   "description": "quitar toda esta sección"
+   "description": "remove this whole section"
   }
  },
  "required": [],
@@ -429,7 +429,7 @@ Quita uno o varios símbolos de la watchlist, o una sección completa (section).
 ```
 
 ### `watchlist_reorder` (write)
-Ordena la watchlist a mano: symbols en el orden deseado (los que no pongas quedan después, en su orden actual). Para mover uno solo: symbol + position (1 = primero) o before/after otro símbolo.
+Orders the watchlist by hand: symbols in the desired order (the ones you leave out go after, in their current order). To move just one: symbol + position (1 = first) or before/after another symbol.
 
 ```json
 {
@@ -441,23 +441,23 @@ Ordena la watchlist a mano: symbols en el orden deseado (los que no pongas queda
     "type": "string"
    },
    "maxItems": 500,
-   "description": "orden deseado"
+   "description": "desired order"
   },
   "symbol": {
    "type": "string",
-   "description": "símbolo a mover"
+   "description": "symbol to move"
   },
   "position": {
    "type": "number",
-   "description": "posición nueva (1 = primero)"
+   "description": "new position (1 = first)"
   },
   "before": {
    "type": "string",
-   "description": "ponerlo antes de este símbolo"
+   "description": "put it before this symbol"
   },
   "after": {
    "type": "string",
-   "description": "ponerlo después de este símbolo"
+   "description": "put it after this symbol"
   }
  },
  "required": [],
@@ -466,7 +466,7 @@ Ordena la watchlist a mano: symbols en el orden deseado (los que no pongas queda
 ```
 
 ### `watchlist_sort` (write)
-Ordena la watchlist (y guarda ese orden) por symbol (A-Z), changePct (cambio del día), price o section. desc: true para de mayor a menor.
+Sorts the watchlist (and saves that order) by symbol (A-Z), changePct (day change), price or section. desc: true for highest to lowest.
 
 ```json
 {
@@ -484,7 +484,7 @@ Ordena la watchlist (y guarda ese orden) por symbol (A-Z), changePct (cambio del
   },
   "desc": {
    "type": "boolean",
-   "description": "de mayor a menor (Z-A)"
+   "description": "highest to lowest (Z-A)"
   }
  },
  "required": [
@@ -495,7 +495,7 @@ Ordena la watchlist (y guarda ese orden) por symbol (A-Z), changePct (cambio del
 ```
 
 ### `watchlist_clear` (sensitive)
-Vacía la watchlist completa. Pide confirm: true.
+Empties the whole watchlist. Requires confirm: true.
 
 ```json
 {
@@ -503,7 +503,7 @@ Vacía la watchlist completa. Pide confirm: true.
  "properties": {
   "confirm": {
    "type": "boolean",
-   "description": "true para confirmar"
+   "description": "true to confirm"
   }
  },
  "required": [
@@ -514,7 +514,7 @@ Vacía la watchlist completa. Pide confirm: true.
 ```
 
 ### `sim_portfolio` (free)
-Cuenta del simulador (empieza con 1,000,000 USD): efectivo, valor, posiciones con P&L y estadísticas.
+The simulator account (starts with 1,000,000 USD): cash, value, positions with P&L, and statistics.
 
 ```json
 {
@@ -526,7 +526,7 @@ Cuenta del simulador (empieza con 1,000,000 USD): efectivo, valor, posiciones co
 ```
 
 ### `sim_preview` (free)
-Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta el stop y qué reglas tuyas rompe.
+Explains an order before placing it: cost, commission, how much you lose if the stop is hit, and which of your rules it breaks.
 
 ```json
 {
@@ -534,7 +534,7 @@ Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta 
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo: acción, ETF, GC=F, BTC-USD, EURUSD=X, opción OCC (AAPL261218C00200000) o PM:<slug>[:NO]"
+   "description": "symbol: stock, ETF, GC=F, BTC-USD, EURUSD=X, OCC option (AAPL261218C00200000) or PM:<slug>[:NO]"
   },
   "side": {
    "type": "string",
@@ -546,7 +546,7 @@ Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta 
   },
   "qty": {
    "type": "number",
-   "description": "cantidad (acciones, unidades, contratos o acciones del resultado)"
+   "description": "quantity (shares, units, contracts or outcome shares)"
   },
   "type": {
    "type": "string",
@@ -560,23 +560,23 @@ Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta 
   },
   "limitPrice": {
    "type": "number",
-   "description": "precio límite"
+   "description": "limit price"
   },
   "stopPrice": {
    "type": "number",
-   "description": "precio de activación"
+   "description": "trigger price"
   },
   "stopLoss": {
    "type": "number",
-   "description": "stop-loss (cierra la posición si el precio llega aquí)"
+   "description": "stop-loss (closes the position if the price gets here)"
   },
   "takeProfit": {
    "type": "number",
-   "description": "objetivo (cierra con ganancia aquí)"
+   "description": "target (closes at a profit here)"
   },
   "note": {
    "type": "string",
-   "description": "por qué entras: el coach lo usa al revisar"
+   "description": "why you are entering: the coach uses it in the review"
   }
  },
  "required": [
@@ -589,7 +589,7 @@ Explica una orden antes de mandarla: costo, comisión, cuánto pierdes si salta 
 ```
 
 ### `sim_order` (sensitive)
-Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop quedan esperando. Con stopLoss/takeProfit crea las órdenes de salida.
+Places an order in the simulator (paper money). Market fills now; limit/stop wait. With stopLoss/takeProfit it creates the exit orders.
 
 ```json
 {
@@ -597,7 +597,7 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo: acción, ETF, GC=F, BTC-USD, EURUSD=X, opción OCC (AAPL261218C00200000) o PM:<slug>[:NO]"
+   "description": "symbol: stock, ETF, GC=F, BTC-USD, EURUSD=X, OCC option (AAPL261218C00200000) or PM:<slug>[:NO]"
   },
   "side": {
    "type": "string",
@@ -609,7 +609,7 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
   },
   "qty": {
    "type": "number",
-   "description": "cantidad (acciones, unidades, contratos o acciones del resultado)"
+   "description": "quantity (shares, units, contracts or outcome shares)"
   },
   "type": {
    "type": "string",
@@ -623,27 +623,27 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
   },
   "limitPrice": {
    "type": "number",
-   "description": "precio límite"
+   "description": "limit price"
   },
   "stopPrice": {
    "type": "number",
-   "description": "precio de activación"
+   "description": "trigger price"
   },
   "stopLoss": {
    "type": "number",
-   "description": "stop-loss (cierra la posición si el precio llega aquí)"
+   "description": "stop-loss (closes the position if the price gets here)"
   },
   "takeProfit": {
    "type": "number",
-   "description": "objetivo (cierra con ganancia aquí)"
+   "description": "target (closes at a profit here)"
   },
   "note": {
    "type": "string",
-   "description": "por qué entras: el coach lo usa al revisar"
+   "description": "why you are entering: the coach uses it in the review"
   },
   "override": {
    "type": "boolean",
-   "description": "ignorar reglas en modo bloqueo"
+   "description": "ignore rules in block mode"
   }
  },
  "required": [
@@ -656,7 +656,7 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
 ```
 
 ### `sim_orders` (free)
-Órdenes del simulador (todas o por estado: open, filled, cancelled, rejected).
+Simulator orders (all, or by status: open, filled, cancelled, rejected).
 
 ```json
 {
@@ -664,7 +664,7 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
  "properties": {
   "status": {
    "type": "string",
-   "description": "estado",
+   "description": "status",
    "enum": [
     "open",
     "filled",
@@ -679,7 +679,7 @@ Manda una orden al simulador (dinero ficticio). Market se ejecuta ya; limit/stop
 ```
 
 ### `sim_cancel` (sensitive)
-Cancela una orden abierta del simulador.
+Cancels an open simulator order.
 
 ```json
 {
@@ -687,7 +687,7 @@ Cancela una orden abierta del simulador.
  "properties": {
   "id": {
    "type": "string",
-   "description": "id de la orden"
+   "description": "order id"
   }
  },
  "required": [
@@ -698,7 +698,7 @@ Cancela una orden abierta del simulador.
 ```
 
 ### `sim_trades` (free)
-Operaciones cerradas con su P&L, contexto de entrada/salida y revisión del coach.
+Closed trades with their P&L, entry/exit context and the coach's review.
 
 ```json
 {
@@ -706,7 +706,7 @@ Operaciones cerradas con su P&L, contexto de entrada/salida y revisión del coac
  "properties": {
   "limit": {
    "type": "number",
-   "description": "máximo",
+   "description": "maximum",
    "default": 50
   }
  },
@@ -716,7 +716,7 @@ Operaciones cerradas con su P&L, contexto de entrada/salida y revisión del coac
 ```
 
 ### `sim_ledger` (free)
-Registro de efectivo del simulador: cada movimiento (apertura, compras, ventas, comisiones, depósitos, retiros, reinicios, liquidaciones) con el saldo después de cada uno.
+The simulator's cash register: every movement (opening, buys, sells, commissions, deposits, withdrawals, resets, settlements) with the balance after each one.
 
 ```json
 {
@@ -724,12 +724,12 @@ Registro de efectivo del simulador: cada movimiento (apertura, compras, ventas, 
  "properties": {
   "limit": {
    "type": "number",
-   "description": "máximo",
+   "description": "maximum",
    "default": 100
   },
   "kind": {
    "type": "string",
-   "description": "filtrar por tipo (compra, venta, deposito, retiro…)"
+   "description": "filter by kind (buy, sell, deposit, withdrawal…)"
   }
  },
  "required": [],
@@ -738,7 +738,7 @@ Registro de efectivo del simulador: cada movimiento (apertura, compras, ventas, 
 ```
 
 ### `sim_cash` (sensitive)
-Deposita o retira dinero ficticio del simulador. También ajusta el capital inicial, así el P&L no se infla.
+Deposits or withdraws paper money in the simulator. It also adjusts the starting capital, so P&L is not inflated.
 
 ```json
 {
@@ -754,11 +754,11 @@ Deposita o retira dinero ficticio del simulador. También ajusta el capital inic
   },
   "amount": {
    "type": "number",
-   "description": "monto en USD"
+   "description": "amount in USD"
   },
   "note": {
    "type": "string",
-   "description": "nota (opcional)"
+   "description": "note (optional)"
   }
  },
  "required": [
@@ -770,7 +770,7 @@ Deposita o retira dinero ficticio del simulador. También ajusta el capital inic
 ```
 
 ### `sim_modify` (sensitive)
-Mueve una orden abierta del simulador (límite, stop, stop-loss u objetivo): nuevo precio y/o cantidad. Es lo que pasa al arrastrar su línea en la gráfica.
+Moves an open simulator order (limit, stop, stop-loss or target): new price and/or quantity. It is what happens when you drag its line on the chart.
 
 ```json
 {
@@ -778,19 +778,19 @@ Mueve una orden abierta del simulador (límite, stop, stop-loss u objetivo): nue
  "properties": {
   "id": {
    "type": "string",
-   "description": "id de la orden"
+   "description": "order id"
   },
   "price": {
    "type": "number",
-   "description": "nuevo precio"
+   "description": "new price"
   },
   "qty": {
    "type": "number",
-   "description": "nueva cantidad"
+   "description": "new quantity"
   },
   "note": {
    "type": "string",
-   "description": "nombre o nota de la orden"
+   "description": "name or note of the order"
   }
  },
  "required": [
@@ -801,7 +801,7 @@ Mueve una orden abierta del simulador (límite, stop, stop-loss u objetivo): nue
 ```
 
 ### `sim_bracket` (sensitive)
-Pone, mueve o quita el stop-loss y el objetivo de una posición abierta (null o vacío lo quita).
+Sets, moves or removes the stop-loss and target of an open position (null or empty removes it).
 
 ```json
 {
@@ -809,21 +809,21 @@ Pone, mueve o quita el stop-loss y el objetivo de una posición abierta (null o 
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo de la posición"
+   "description": "symbol of the position"
   },
   "stopLoss": {
    "type": [
     "number",
     "null"
    ],
-   "description": "precio del stop-loss"
+   "description": "stop-loss price"
   },
   "takeProfit": {
    "type": [
     "number",
     "null"
    ],
-   "description": "precio del objetivo"
+   "description": "target price"
   }
  },
  "required": [
@@ -834,7 +834,7 @@ Pone, mueve o quita el stop-loss y el objetivo de una posición abierta (null o 
 ```
 
 ### `sim_equity` (free)
-Curva de capital del simulador.
+The simulator's equity curve.
 
 ```json
 {
@@ -846,7 +846,7 @@ Curva de capital del simulador.
 ```
 
 ### `sim_reset` (sensitive)
-Reinicia el simulador a 1,000,000 USD: cierra posiciones y cancela órdenes. El historial de operaciones y lecciones se conserva.
+Resets the simulator to 1,000,000 USD: closes positions and cancels orders. The trade history and lessons are kept.
 
 ```json
 {
@@ -854,7 +854,7 @@ Reinicia el simulador a 1,000,000 USD: cierra posiciones y cancela órdenes. El 
  "properties": {
   "confirm": {
    "type": "boolean",
-   "description": "true para confirmar"
+   "description": "true to confirm"
   }
  },
  "required": [
@@ -865,7 +865,7 @@ Reinicia el simulador a 1,000,000 USD: cierra posiciones y cancela órdenes. El 
 ```
 
 ### `backtest_list` (free)
-Estrategias disponibles para backtest, con parámetros y explicación.
+Strategies available for backtesting, with parameters and an explanation.
 
 ```json
 {
@@ -877,7 +877,7 @@ Estrategias disponibles para backtest, con parámetros y explicación.
 ```
 
 ### `backtest_run` (write)
-Backtest de una estrategia en un símbolo con 1,000,000 USD, comisiones y deslizamiento. Devuelve métricas (CAGR, Sharpe, drawdown, % aciertos, profit factor), operaciones y curva.
+Backtests a strategy on a symbol with 1,000,000 USD, commissions and slippage. Returns metrics (CAGR, Sharpe, drawdown, win rate, profit factor), trades and the curve.
 
 ```json
 {
@@ -885,32 +885,32 @@ Backtest de una estrategia en un símbolo con 1,000,000 USD, comisiones y desliz
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "strategy": {
    "type": "string",
-   "description": "clave de estrategia (backtest_list)"
+   "description": "strategy key (backtest_list)"
   },
   "interval": {
    "type": "string",
-   "description": "intervalo",
+   "description": "interval",
    "default": "1d"
   },
   "range": {
    "type": "string",
-   "description": "rango, p. ej. 5y"
+   "description": "range, e.g. 5y"
   },
   "params": {
    "type": "object",
-   "description": "parámetros de la estrategia"
+   "description": "strategy parameters"
   },
   "commissionBps": {
    "type": "number",
-   "description": "comisión por lado en puntos base (por defecto según el activo)"
+   "description": "commission per side in basis points (default by asset class)"
   },
   "slippageBps": {
    "type": "number",
-   "description": "deslizamiento por lado en puntos base"
+   "description": "slippage per side in basis points"
   }
  },
  "required": [
@@ -922,7 +922,7 @@ Backtest de una estrategia en un símbolo con 1,000,000 USD, comisiones y desliz
 ```
 
 ### `backtest_optimize` (free)
-Optimiza los parámetros de una estrategia (walk-forward: 70% para ajustar, 30% para probar) y dice si hay sobreajuste.
+Optimizes a strategy's parameters (walk-forward: 70% to fit, 30% to test) and says whether it is overfitted.
 
 ```json
 {
@@ -930,19 +930,19 @@ Optimiza los parámetros de una estrategia (walk-forward: 70% para ajustar, 30% 
  "properties": {
   "symbol": {
    "type": "string",
-   "description": "símbolo"
+   "description": "symbol"
   },
   "strategy": {
    "type": "string",
-   "description": "estrategia"
+   "description": "strategy"
   },
   "interval": {
    "type": "string",
-   "description": "intervalo"
+   "description": "interval"
   },
   "range": {
    "type": "string",
-   "description": "rango"
+   "description": "range"
   },
   "metric": {
    "type": "string",
@@ -959,7 +959,7 @@ Optimiza los parámetros de una estrategia (walk-forward: 70% para ajustar, 30% 
 ```
 
 ### `backtest_history` (free)
-Backtests que ha corrido la organización.
+Backtests the organization has run.
 
 ```json
 {
@@ -971,7 +971,7 @@ Backtests que ha corrido la organización.
 ```
 
 ### `coach_lessons` (free)
-Lecciones que el coach sacó de las operaciones cerradas.
+Lessons the coach drew from closed trades.
 
 ```json
 {
@@ -983,7 +983,7 @@ Lecciones que el coach sacó de las operaciones cerradas.
 ```
 
 ### `coach_rules` (free)
-Reglas activas del trader (las pone el usuario o las ajusta el coach con sus resultados).
+The trader's active rules (set by the user or adjusted by the coach from their results).
 
 ```json
 {
@@ -995,7 +995,7 @@ Reglas activas del trader (las pone el usuario o las ajusta el coach con sus res
 ```
 
 ### `coach_learn` (write)
-El coach revisa todo el historial, encuentra en qué condiciones pierde dinero el trader y ajusta sus reglas.
+The coach reviews the whole history, finds the conditions in which the trader loses money and adjusts their rules.
 
 ```json
 {
@@ -1007,7 +1007,7 @@ El coach revisa todo el historial, encuentra en qué condiciones pierde dinero e
 ```
 
 ### `coach_set_rule` (sensitive)
-Crea o cambia una regla. Claves: requireStop {on}, maxRiskPct {value}, maxPositionPct {value}, trendFilter {on}, avoidOverbought {on}, blockedHours {hours:[UTC]}, blockedKinds {kinds:[]}. mode: warn (avisa) o block (impide la orden).
+Creates or changes a rule. Keys: requireStop {on}, maxRiskPct {value}, maxPositionPct {value}, trendFilter {on}, avoidOverbought {on}, blockedHours {hours:[UTC]}, blockedKinds {kinds:[]}. mode: warn (warns) or block (stops the order).
 
 ```json
 {
@@ -1015,7 +1015,7 @@ Crea o cambia una regla. Claves: requireStop {on}, maxRiskPct {value}, maxPositi
  "properties": {
   "key": {
    "type": "string",
-   "description": "clave",
+   "description": "key",
    "enum": [
     "requireStop",
     "maxRiskPct",
@@ -1028,11 +1028,11 @@ Crea o cambia una regla. Claves: requireStop {on}, maxRiskPct {value}, maxPositi
   },
   "value": {
    "type": "object",
-   "description": "valor de la regla, con mode"
+   "description": "rule value, with mode"
   },
   "reason": {
    "type": "string",
-   "description": "por qué"
+   "description": "why"
   }
  },
  "required": [
@@ -1044,7 +1044,7 @@ Crea o cambia una regla. Claves: requireStop {on}, maxRiskPct {value}, maxPositi
 ```
 
 ### `coach_remove_rule` (sensitive)
-Quita una regla.
+Removes a rule.
 
 ```json
 {
@@ -1052,7 +1052,7 @@ Quita una regla.
  "properties": {
   "key": {
    "type": "string",
-   "description": "clave"
+   "description": "key"
   }
  },
  "required": [
@@ -1063,7 +1063,7 @@ Quita una regla.
 ```
 
 ### `learn_glossary` (free)
-Glosario de trading explicado para novatos. Sin q, todo el glosario.
+Trading glossary explained for beginners. Without q, the whole glossary.
 
 ```json
 {
@@ -1071,7 +1071,7 @@ Glosario de trading explicado para novatos. Sin q, todo el glosario.
  "properties": {
   "q": {
    "type": "string",
-   "description": "término (opcional)"
+   "description": "term (optional)"
   }
  },
  "required": [],
@@ -1080,7 +1080,7 @@ Glosario de trading explicado para novatos. Sin q, todo el glosario.
 ```
 
 ### `learn_path` (free)
-Ruta de aprendizaje de novato a pro, con una práctica dentro de la app en cada paso.
+Learning path from beginner to pro, with a practice task inside the app at each step.
 
 ```json
 {
@@ -1092,7 +1092,7 @@ Ruta de aprendizaje de novato a pro, con una práctica dentro de la app en cada 
 ```
 
 ### `tutor_ask` (free)
-Pregunta libre al tutor de trading; usa las memorias y la cuenta del usuario.
+A free-form question to the trading tutor; it uses the user's memories and account.
 
 ```json
 {
@@ -1100,7 +1100,7 @@ Pregunta libre al tutor de trading; usa las memorias y la cuenta del usuario.
  "properties": {
   "question": {
    "type": "string",
-   "description": "pregunta"
+   "description": "question"
   }
  },
  "required": [
@@ -1111,7 +1111,7 @@ Pregunta libre al tutor de trading; usa las memorias y la cuenta del usuario.
 ```
 
 ### `repos_catalog` (free)
-Los mejores repos de GitHub para analizar mercados, con para qué sirve cada uno y avisos de seguridad.
+The best GitHub repos for market analysis, with what each one is for and security warnings.
 
 ```json
 {
@@ -1123,7 +1123,7 @@ Los mejores repos de GitHub para analizar mercados, con para qué sirve cada uno
 ```
 
 ### `chart_control` (write)
-Maneja la gráfica abierta del usuario: symbol, interval (1d, 1h, 1wk…), type (candles o line) e indicadores (sma20, sma50, ema20, bollinger, rsi). Abre la pestaña Gráfica si hace falta.
+Controls the user's open chart: symbol, interval (1d, 1h, 1wk…), type (candles or line) and indicators (sma20, sma50, ema20, bollinger, rsi). Opens the Chart tab if needed.
 
 ```json
 {
@@ -1172,7 +1172,7 @@ Maneja la gráfica abierta del usuario: symbol, interval (1d, 1h, 1wk…), type 
 ```
 
 ### `agent_ask` (write)
-Le pide algo al agente de Investal (Claude o GPT según Ajustes), que usa las mismas herramientas con los permisos del usuario. Úsalo para tareas de varios pasos.
+Asks the Investal agent (Claude or GPT, as chosen in Settings) for something; it uses the same tools with the user's permissions. Use it for multi-step tasks.
 
 ```json
 {
@@ -1231,7 +1231,7 @@ What the user sees right now on their open screen: the section, its panels and e
 ```
 
 ### `ui_open` (free)
-Open a section of the app on the user's screen (inicio, mercados, grafica, noticias, polymarket, simulador, algoritmos, coach, aprender, cerebro, ajustes), optionally with an item id or params.
+Open a section of the app on the user's screen (home, markets, chart, news, polymarket, simulator, algorithms, coach, learn, brain, settings), optionally with an item id or params.
 
 ```json
 {
@@ -1243,17 +1243,17 @@ Open a section of the app on the user's screen (inicio, mercados, grafica, notic
   "section": {
    "type": "string",
    "enum": [
-    "inicio",
-    "mercados",
-    "grafica",
-    "noticias",
+    "home",
+    "markets",
+    "chart",
+    "news",
     "polymarket",
-    "simulador",
-    "algoritmos",
+    "simulator",
+    "algorithms",
     "coach",
-    "aprender",
-    "cerebro",
-    "ajustes"
+    "learn",
+    "brain",
+    "settings"
    ]
   },
   "id": {
@@ -1582,7 +1582,7 @@ Read a note with its links and backlinks.
  "properties": {
   "slug": {
    "type": "string",
-   "description": "note name, e.g. clientes/acme"
+   "description": "note name, e.g. clients/acme"
   }
  },
  "additionalProperties": false
@@ -1616,7 +1616,7 @@ Create or update a note in markdown. Link other notes with [[name]]. visibility:
  "properties": {
   "slug": {
    "type": "string",
-   "description": "note name, e.g. clientes/acme"
+   "description": "note name, e.g. clients/acme"
   },
   "title": {
    "type": "string",
@@ -1660,7 +1660,7 @@ Delete a note.
  "properties": {
   "slug": {
    "type": "string",
-   "description": "note name, e.g. clientes/acme"
+   "description": "note name, e.g. clients/acme"
   }
  },
  "additionalProperties": false

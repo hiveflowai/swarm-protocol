@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { validate } from '@hiveflow/swarm-core';
+import { validate } from '@swarmprotocol/core';
 import { startFixture, fakeScreen, mcp, callTool, session } from './helpers/fixture.js';
 import manifestSchema from '../packages/core/schemas/app-manifest.schema.json' with { type: 'json' };
 import approvalSchema from '../packages/core/schemas/approval.schema.json' with { type: 'json' };
@@ -84,12 +84,12 @@ test('no screen: a sensitive tool from an agent is denied at once; a UI verb say
   let r = await callTool(f.base, 't-agent', 'send_email', { to: 'x@y.z' });
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /no_screen_to_approve/);
-  r = await callTool(f.base, 't-hub', 'ui_notify', { text: 'hola' });
+  r = await callTool(f.base, 't-hub', 'ui_notify', { text: 'hello' });
   assert.equal(r.isError, true);
   assert.match(r.content[0].text, /no_screen|ui_remote|no_screen_to_approve/);
 });
 
-test('the manita end to end: agent asks, the card reaches the screen, once / always / deny', async () => {
+test('permissions end to end: agent asks, the card reaches the screen, once / always / deny', async () => {
   const decisions = ['once', 'always'];
   const s = fakeScreen(f.base, { onApproval: (ev) => { assert.deepEqual(validate(approvalSchema, ev), []); return decisions.shift() || 'deny'; } });
   await s.ready;
@@ -225,7 +225,7 @@ test('OAuth 2.1: discovery, registration, PKCE, consent with approver flag, toke
   assert.deepEqual(meta.code_challenge_methods_supported, ['S256']);
   const prm = await (await fetch(`${f.base}/.well-known/oauth-protected-resource`)).json();
   assert.equal(prm.resource, `${f.base}/mcp`);
-  let r = await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Hiveflow', redirect_uris: ['http://127.0.0.1:9/cb'] }) });
+  let r = await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Hub', redirect_uris: ['http://127.0.0.1:9/cb'] }) });
   assert.equal(r.status, 201);
   const client = await r.json();
   r = await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: ['http://evil.example/cb'] }) });
@@ -266,4 +266,31 @@ test('OAuth 2.1: discovery, registration, PKCE, consent with approver flag, toke
   const grants = f.app.oauth.grants('alice');
   f.app.oauth.revoke('alice', grants[0].id);
   assert.equal((await mcp(f.base, tok2.access_token, 'ping', {})).status, 401, 'revoked');
+});
+
+test('compat: an old actor header and an actor alias map to a protocol actor', async () => {
+  const g = await startFixture({ appOptions: { compat: { actorHeaders: ['x-old-actor'], actorAliases: { person: 'user' } } } });
+  const whoami = async (base, headers) => (await fetch(`${base}/api/tools/whoami`, { method: 'POST', headers: { authorization: 'Bearer t-agent', 'content-type': 'application/json', ...headers }, body: '{}' })).json();
+  assert.equal((await whoami(g.base, { 'x-old-actor': 'person' })).actor, 'user');
+  assert.equal((await whoami(g.base, {})).actor, 'agent', 'a token without the header is an agent');
+  assert.equal((await whoami(f.base, { 'x-old-actor': 'person' })).actor, 'agent', 'without compat the old header is ignored');
+  await g.close();
+});
+
+test('OAuth consent page: English by default, texts can be overridden', async () => {
+  const { OAuthServer } = await import('@swarmprotocol/server');
+  const run = (oauth) => {
+    const client = oauth.register({ client_name: 'Hub', redirect_uris: ['http://127.0.0.1:9/cb'] }).body;
+    const q = new URLSearchParams({ response_type: 'code', client_id: client.client_id, redirect_uri: 'http://127.0.0.1:9/cb', code_challenge: 'x', code_challenge_method: 'S256' });
+    return oauth.authorize(q, { userId: 'alice', email: 'alice@example.com' }).page;
+  };
+  const en = run(new OAuthServer({ appName: 'Fixture' }));
+  assert.match(en, /<html lang="en">/);
+  assert.match(en, /Connect <b>Hub<\/b> to Fixture\?/);
+  assert.match(en, /May approve permissions/);
+  const custom = run(new OAuthServer({ appName: 'Fixture', strings: { lang: 'fr', allow: 'Autoriser', heading: (c, a) => `Link <b>${c}</b> with ${a}` } }));
+  assert.match(custom, /<html lang="fr">/);
+  assert.match(custom, />Autoriser</);
+  assert.match(custom, /Link <b>Hub<\/b> with Fixture/);
+  assert.match(custom, /May approve permissions/, 'texts not overridden stay in English');
 });

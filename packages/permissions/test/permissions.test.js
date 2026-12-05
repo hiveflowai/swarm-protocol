@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Permissions, Audit, MemoryStore, redact } from '@hiveflow/swarm-permissions';
-import { SqliteStore } from '@hiveflow/swarm-permissions/sqlite';
+import { Permissions, Audit, MemoryStore, redact } from '@swarmprotocol/permissions';
+import { SqliteStore } from '@swarmprotocol/permissions/sqlite';
 
 const user = { userId: 'u1', tenantId: 't1', actor: 'user', via: 'session' };
 const agent = { userId: 'u1', tenantId: 't1', actor: 'agent', via: 'token', tokenId: 'tokA' };

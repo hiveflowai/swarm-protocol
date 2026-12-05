@@ -1,7 +1,7 @@
 // MCP over Streamable HTTP, stateless, JSON responses. initialize, server/discover, ping,
 // tools/list, tools/call, notifications. Every tools/call goes through app.run() — the same
 // pipeline as REST and voice — so permissions and the audit log apply the same way.
-import { toMcpTool, toMcpResult, SwarmError } from '@hiveflow/swarm-core';
+import { toMcpTool, toMcpResult, SwarmError } from '@swarmprotocol/core';
 
 export const SUPPORTED_VERSIONS = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 

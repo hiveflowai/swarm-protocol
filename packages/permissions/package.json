@@ -1,13 +1,13 @@
 {
-  "name": "@hiveflow/swarm-permissions",
+  "name": "@swarmprotocol/permissions",
   "version": "0.1.0",
-  "description": "Swarm Protocol permissions (the 'manita'): levels, allow once / always / deny, who acted, who may approve, voice blacklist, and a hash-chained audit log.",
+  "description": "Swarm Protocol permissions: levels, allow once / always / deny, who acted, who may approve, voice blacklist, and a hash-chained audit log.",
   "type": "module",
   "exports": {
     ".": "./src/index.js",
     "./sqlite": "./src/sqlite.js"
   },
   "files": ["src"],
-  "dependencies": { "@hiveflow/swarm-core": "0.1.0" },
+  "dependencies": { "@swarmprotocol/core": "0.1.0" },
   "license": "Apache-2.0"
 }
