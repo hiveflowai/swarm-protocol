@@ -6,13 +6,13 @@
   "type": "module",
   "scripts": { "start": "node --disable-warning=ExperimentalWarning bin/investal-v2.js", "vendor": "node scripts/vendor.js" },
   "dependencies": {
-    "@hiveflow/swarm-core": "0.1.0",
-    "@hiveflow/swarm-server": "0.1.0",
-    "@hiveflow/swarm-permissions": "0.1.0",
-    "@hiveflow/swarm-skills": "0.1.0",
-    "@hiveflow/swarm-brain": "0.1.0",
-    "@hiveflow/swarm-voice": "0.1.0",
-    "@hiveflow/swarm-llm": "0.1.0",
-    "@hiveflow/swarm-web": "0.1.0"
+    "@swarmprotocol/core": "0.1.0",
+    "@swarmprotocol/server": "0.1.0",
+    "@swarmprotocol/permissions": "0.1.0",
+    "@swarmprotocol/skills": "0.1.0",
+    "@swarmprotocol/brain": "0.1.0",
+    "@swarmprotocol/voice": "0.1.0",
+    "@swarmprotocol/llm": "0.1.0",
+    "@swarmprotocol/web": "0.1.0"
   }
 }

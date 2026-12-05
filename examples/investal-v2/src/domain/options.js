@@ -70,7 +70,7 @@ async function yahooSession() {
   const cookie = (r.headers.getSetCookie?.() || [r.headers.get('set-cookie')].filter(Boolean)).map((c) => c.split(';')[0]).join('; ');
   const c = await fetchImpl('https://query2.finance.yahoo.com/v1/test/getcrumb', { headers: { ...UA, cookie }, signal: AbortSignal.timeout(8000) });
   const crumb = (await c.text()).trim();
-  if (!cookie || !crumb || crumb.length > 40 || /</.test(crumb)) throw new Error('Yahoo no dio sesión para opciones');
+  if (!cookie || !crumb || crumb.length > 40 || /</.test(crumb)) throw new Error('Yahoo did not give an options session');
   yahoo = { cookie, crumb, at: Date.now() };
   return yahoo;
 }
@@ -82,10 +82,10 @@ async function yahooChain(underlying, unixDate) {
   const ses = await yahooSession();
   const url = `https://query2.finance.yahoo.com/v7/finance/options/${encodeURIComponent(underlying)}?crumb=${encodeURIComponent(ses.crumb)}${unixDate ? `&date=${unixDate}` : ''}`;
   const r = await fetchImpl(url, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh) Investal/0.1', cookie: ses.cookie }, signal: AbortSignal.timeout(10000) });
-  if (r.status === 401 || r.status === 403) { yahoo = null; throw new Error('sesión de Yahoo vencida'); }
+  if (r.status === 401 || r.status === 403) { yahoo = null; throw new Error('Yahoo session expired'); }
   const j = await r.json();
   const res = j?.optionChain?.result?.[0];
-  if (!res?.options?.length) throw new Error('Yahoo no tiene cadena para este símbolo');
+  if (!res?.options?.length) throw new Error('Yahoo has no chain for this symbol');
   realCache.set(key, { at: Date.now(), value: res });
   return res;
 }
@@ -94,7 +94,7 @@ const mid = (c) => (c.bid > 0 && c.ask > 0 ? (c.bid + c.ask) / 2 : c.lastPrice |
 
 export async function price(sym) {
   const o = parseOcc(sym);
-  if (!o) throw Object.assign(new Error('símbolo de opción no válido (formato OCC, p. ej. AAPL261218C00200000)'), { status: 400 });
+  if (!o) throw Object.assign(new Error('invalid option symbol (OCC format, e.g. AAPL261218C00200000)'), { status: 400 });
   const { vol, spot } = await histVol(o.underlying);
   const years = yearsTo(o.expiry);
   try { // the market's price (middle of bid and ask) when the contract trades
@@ -106,7 +106,7 @@ export async function price(sym) {
       return { ...o, spot: res.quote?.regularMarketPrice ?? spot, vol: iv, ...blackScholes({ spot: res.quote?.regularMarketPrice ?? spot, strike: o.strike, years, vol: iv, type: o.type }), price: mid(c), bid: c.bid, ask: c.ask, last: c.lastPrice, source: 'mercado' };
     }
   } catch { /* fall back to the theoretical price */ }
-  return { ...o, spot, vol, ...blackScholes({ spot, strike: o.strike, years, vol, type: o.type }), source: 'teórico' };
+  return { ...o, spot, vol, ...blackScholes({ spot, strike: o.strike, years, vol, type: o.type }), source: 'theoretical' };
 }
 
 export async function chain(underlying, { expiry } = {}) {
@@ -132,7 +132,7 @@ export async function chain(underlying, { expiry } = {}) {
     const all = [...by.values()].filter((r) => r.call && r.put).sort((a, b) => a.strike - b.strike);
     const at = all.findIndex((r) => r.strike >= S);
     const rows = all.slice(Math.max(0, at - 12), Math.max(0, at - 12) + 25);
-    if (rows.length) return { underlying, spot: S, vol: +vol.toFixed(4), expiry: exp, expiries: exps.slice(0, 24), rows, source: 'mercado', note: 'Cadena real (Yahoo Finance, puede venir con retraso): precio = punto medio entre bid y ask; griegas con la volatilidad implícita de cada contrato.' };
+    if (rows.length) return { underlying, spot: S, vol: +vol.toFixed(4), expiry: exp, expiries: exps.slice(0, 24), rows, source: 'market', note: 'Real chain (Yahoo Finance, may be delayed): price = midpoint between bid and ask; Greeks from each contract\'s implied volatility.' };
   } catch { /* theoretical below */ }
   const exps = expiries(4);
   const exp = exps.includes(expiry) ? expiry : exps[0];
@@ -145,6 +145,6 @@ export async function chain(underlying, { expiry } = {}) {
     const p = blackScholes({ spot, strike, years, vol, type: 'put' });
     return { strike, call: { symbol: occ(underlying, exp, 'call', strike), ...round(c) }, put: { symbol: occ(underlying, exp, 'put', strike), ...round(p) } };
   });
-  return { underlying, spot, vol: +vol.toFixed(4), expiry: exp, expiries: exps, rows, source: 'teórico', note: 'Precios teóricos (Black-Scholes con volatilidad histórica de 30 días): no encontré la cadena real de este símbolo.' };
+  return { underlying, spot, vol: +vol.toFixed(4), expiry: exp, expiries: exps, rows, source: 'theoretical', note: 'Theoretical prices (Black-Scholes with 30-day historical volatility): no real chain found for this symbol.' };
 }
 const round = (g) => ({ price: +g.price.toFixed(2), delta: +g.delta.toFixed(3), gamma: +g.gamma.toFixed(4), theta: +g.theta.toFixed(3), vega: +g.vega.toFixed(3) });

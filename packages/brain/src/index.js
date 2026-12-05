@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { SwarmError, defineTool } from '@hiveflow/swarm-core';
+import { SwarmError, defineTool } from '@swarmprotocol/core';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9/_-]{0,119}$/;
 export const slugify = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9/_-]+/g, '-').replace(/-+/g, '-').replace(/^[-/]+|[-/]+$/g, '').slice(0, 120);
@@ -127,13 +127,13 @@ export class Brain {
   }
 
   tools() {
-    const slug = { type: 'string', description: 'note name, e.g. clientes/acme' };
+    const slug = { type: 'string', description: 'note name, e.g. clients/acme' };
     return [
-      defineTool({ name: 'brain_search', readOnly: true, instant: true, label: 'Buscar en el cerebro', description: 'Search the organization brain (and the user\'s private notes). Returns titles, slugs and snippets.', input: { type: 'object', required: ['q'], properties: { q: { type: 'string', minLength: 1 }, limit: { type: 'integer', minimum: 1, maximum: 30 } }, additionalProperties: false }, handler: (ctx, a) => this.search(ctx, a.q, a) }),
-      defineTool({ name: 'brain_read', readOnly: true, instant: true, label: 'Leer una nota', description: 'Read a note with its links and backlinks.', input: { type: 'object', required: ['slug'], properties: { slug }, additionalProperties: false }, handler: (ctx, a) => this.read(ctx, a.slug) }),
-      defineTool({ name: 'brain_list', readOnly: true, instant: true, label: 'Listar notas', description: 'List notes, optionally by tag or folder prefix.', input: { type: 'object', properties: { tag: { type: 'string' }, prefix: { type: 'string' } }, additionalProperties: false }, handler: (ctx, a) => this.list(ctx, a) }),
-      defineTool({ name: 'brain_write', level: 'write', label: 'Escribir una nota', description: 'Create or update a note in markdown. Link other notes with [[name]]. visibility: org (everyone in the organization) or private (only this user). append adds to the end.', input: { type: 'object', properties: { slug, title: { type: 'string', maxLength: 200 }, body: { type: 'string', maxLength: 200000 }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20 }, visibility: { type: 'string', enum: ['org', 'private'] }, append: { type: 'boolean' } }, additionalProperties: false }, summarize: (a) => `Nota ${a.slug || a.title}${a.append ? ' (agregar)' : ''}`, handler: (ctx, a) => this.write(ctx, a) }),
-      defineTool({ name: 'brain_delete', level: 'sensitive', tags: ['delete'], label: 'Borrar una nota', description: 'Delete a note.', input: { type: 'object', required: ['slug'], properties: { slug }, additionalProperties: false }, handler: (ctx, a) => this.delete(ctx, a.slug) }),
+      defineTool({ name: 'brain_search', readOnly: true, instant: true, label: 'Search the brain', description: 'Search the organization brain (and the user\'s private notes). Returns titles, slugs and snippets.', input: { type: 'object', required: ['q'], properties: { q: { type: 'string', minLength: 1 }, limit: { type: 'integer', minimum: 1, maximum: 30 } }, additionalProperties: false }, handler: (ctx, a) => this.search(ctx, a.q, a) }),
+      defineTool({ name: 'brain_read', readOnly: true, instant: true, label: 'Read a note', description: 'Read a note with its links and backlinks.', input: { type: 'object', required: ['slug'], properties: { slug }, additionalProperties: false }, handler: (ctx, a) => this.read(ctx, a.slug) }),
+      defineTool({ name: 'brain_list', readOnly: true, instant: true, label: 'List notes', description: 'List notes, optionally by tag or folder prefix.', input: { type: 'object', properties: { tag: { type: 'string' }, prefix: { type: 'string' } }, additionalProperties: false }, handler: (ctx, a) => this.list(ctx, a) }),
+      defineTool({ name: 'brain_write', level: 'write', label: 'Write a note', description: 'Create or update a note in markdown. Link other notes with [[name]]. visibility: org (everyone in the organization) or private (only this user). append adds to the end.', input: { type: 'object', properties: { slug, title: { type: 'string', maxLength: 200 }, body: { type: 'string', maxLength: 200000 }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20 }, visibility: { type: 'string', enum: ['org', 'private'] }, append: { type: 'boolean' } }, additionalProperties: false }, summarize: (a) => `Note ${a.slug || a.title}${a.append ? ' (append)' : ''}`, handler: (ctx, a) => this.write(ctx, a) }),
+      defineTool({ name: 'brain_delete', level: 'sensitive', tags: ['delete'], label: 'Delete a note', description: 'Delete a note.', input: { type: 'object', required: ['slug'], properties: { slug }, additionalProperties: false }, handler: (ctx, a) => this.delete(ctx, a.slug) }),
     ];
   }
 }

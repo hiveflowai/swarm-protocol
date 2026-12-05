@@ -1,5 +1,5 @@
 {
-  "name": "@hiveflow/swarm-core",
+  "name": "@swarmprotocol/core",
   "version": "0.1.0",
   "description": "Swarm Protocol core: shared vocabulary, JSON Schema validation, tool definitions, errors and the event hub.",
   "type": "module",

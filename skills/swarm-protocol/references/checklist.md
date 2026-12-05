@@ -33,11 +33,11 @@ swarm conformance https://app.example.com --token <agent token> --cookie "sid=�
 | U2 | ui | must | auto | UI verbs reach the open screen and wait for its answer (ack) — fake screen answers ui_open; the result comes back to the caller |
 | U3 | ui | must | auto | Only the same user can answer a screen request — another user's session posts to /swarm/ui/<id> → 404 |
 | U4 | ui | must | manual | Controls have stable ids (data-swarm) and passwords, keys and the permission card are never touchable by the AI — open the app, call ui_state, check blocked controls |
-| U5 | ui | should | manual | The person sees what the AI touches (highlight with 'voz'/'agente' label) and an activity log — drive ui_click by voice and watch the screen |
+| U5 | ui | should | manual | The person sees what the AI touches (highlight with 'voice'/'agent' label) and an activity log — drive ui_click by voice and watch the screen |
 | L1 | audit | must | auto | Writes and permission decisions are in the audit log with actor (user, voice, agent) — GET /swarm/audit after the checks above |
 | L2 | audit | must | auto | The audit hash chain verifies — GET /swarm/audit/verify → ok |
 | V1 | voice | should | auto | Voice config lists providers and never offers blacklisted tools to the voice — GET /swarm/voice/config with the session |
 | V2 | voice | should | auto | Voice sessions are metered and keys never reach the browser — POST /swarm/voice/session for the browser provider; POST usage |
-| V3 | voice | should | manual | A real call: 'abre <sección>' moves the screen, a delicate action shows the card, results are spoken in order — live call with the configured provider |
+| V3 | voice | should | manual | A real call: 'open <section>' moves the screen, a delicate action shows the card, results are spoken in order — live call with the configured provider |
 | B1 | brain | may | auto | Brain tools respect private notes — write a private note with the session, search it with another user |
 | K1 | skills | should | auto | Skills are listed and readable through MCP (skills_list, skill_read) — call skills_list |

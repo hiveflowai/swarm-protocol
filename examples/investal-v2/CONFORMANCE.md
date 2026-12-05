@@ -2,7 +2,7 @@
 
 - Protocol: swarm/0.1
 - URL: test server (examples/investal-v2/test)
-- Date: 2026-12-05T00:39:13.939Z
+- Date: 2026-12-05T19:20:15.827Z
 - **Verdict: conformant**
 - Pass 27 · Fail 0 (must: 0) · Skipped 0 · Manual 3
 
@@ -30,12 +30,12 @@
 | ✅ | U2 | must | UI verbs reach the open screen and wait for its answer (ack) | HTTP 200 |
 | ✅ | U3 | must | Only the same user can answer a screen request | other user got HTTP 404 |
 | ✋ | U4 | must | Controls have stable ids (data-swarm) and passwords, keys and the permission card are never touchable by the AI | check by hand |
-| ✋ | U5 | should | The person sees what the AI touches (highlight with 'voz'/'agente' label) and an activity log | check by hand |
+| ✋ | U5 | should | The person sees what the AI touches (highlight with 'voice'/'agent' label) and an activity log | check by hand |
 | ✅ | L1 | must | Writes and permission decisions are in the audit log with actor (user, voice, agent) | 32 entries |
 | ✅ | L2 | must | The audit hash chain verifies | {"ok":true,"count":32} |
 | ✅ | V1 | should | Voice config lists providers and never offers blacklisted tools to the voice | providers: browser |
 | ✅ | V2 | should | Voice sessions are metered and keys never reach the browser | metered 1s |
-| ✋ | V3 | should | A real call: 'abre <sección>' moves the screen, a delicate action shows the card, results are spoken in order | check by hand |
+| ✋ | V3 | should | A real call: 'open <section>' moves the screen, a delicate action shows the card, results are spoken in order | check by hand |
 | ✅ | B1 | may | Brain tools respect private notes | other sees 0 |
 | ✅ | K1 | should | Skills are listed and readable through MCP (skills_list, skill_read) | ok |
 

@@ -23,30 +23,30 @@ const QUOTES = ['USDT', 'USDC', 'BUSD', 'USD', 'MXN', 'EUR', 'BTC', 'ETH'];
 /** One TradingView symbol → { symbol, how } (symbol null when it can't be mapped). */
 export function mapSymbol(raw) {
   const tv = String(raw || '').trim().toUpperCase();
-  if (!tv) return { symbol: null, how: 'vacío' };
-  if (KNOWN[tv]) return { symbol: KNOWN[tv], how: 'índice o CFD conocido' };
+  if (!tv) return { symbol: null, how: 'empty' };
+  if (KNOWN[tv]) return { symbol: KNOWN[tv], how: 'known index or CFD' };
   const [ex, tick] = tv.includes(':') ? tv.split(':', 2) : ['', tv];
   const t = tick.replace(/\s+/g, '');
-  if (!t) return { symbol: null, how: 'sin ticker' };
+  if (!t) return { symbol: null, how: 'no ticker' };
   if (/[!]$/.test(t) || FUTURES.has(ex)) {
     const root = t.replace(/\d*!$/, '').replace(/[FGHJKMNQUVXZ]\d{4}$/, ''); // GC1!, ES1!, CLZ2026 → GC, ES, CL
-    return root ? { symbol: `${root}=F`, how: 'futuro continuo' } : { symbol: null, how: 'futuro sin raíz' };
+    return root ? { symbol: `${root}=F`, how: 'continuous future' } : { symbol: null, how: 'future without a root' };
   }
   if (FX.has(ex) || (/^[A-Z]{6}$/.test(t) && ex === '')) {
-    if (/^X(AU|AG|PT|PD)USD$/.test(t)) return { symbol: { XAU: 'GC=F', XAG: 'SI=F', XPT: 'PL=F', XPD: 'PA=F' }[t.slice(0, 3)], how: 'metal (futuro)' };
-    if (/^[A-Z]{6}$/.test(t)) return { symbol: `${t}=X`, how: 'divisa' };
+    if (/^X(AU|AG|PT|PD)USD$/.test(t)) return { symbol: { XAU: 'GC=F', XAG: 'SI=F', XPT: 'PL=F', XPD: 'PA=F' }[t.slice(0, 3)], how: 'metal (future)' };
+    if (/^[A-Z]{6}$/.test(t)) return { symbol: `${t}=X`, how: 'currency pair' };
   }
   if (CRYPTO.has(ex)) {
     const q = QUOTES.find((x) => t.endsWith(x) && t.length > x.length);
-    if (ex === 'CRYPTOCAP') return { symbol: `${t}-USD`, how: 'cripto' };
-    if (!q) return { symbol: `${t}-USD`, how: 'cripto' };
+    if (ex === 'CRYPTOCAP') return { symbol: `${t}-USD`, how: 'crypto' };
+    if (!q) return { symbol: `${t}-USD`, how: 'crypto' };
     const base = t.slice(0, -q.length);
-    return { symbol: `${base}-${['USDT', 'USDC', 'BUSD'].includes(q) ? 'USD' : q}`, how: 'cripto' };
+    return { symbol: `${base}-${['USDT', 'USDC', 'BUSD'].includes(q) ? 'USD' : q}`, how: 'crypto' };
   }
-  if (SUFFIX[ex]) return { symbol: `${t.replace(/\*$/, '')}${SUFFIX[ex]}`, how: `acción (${ex})` };
-  if (US.has(ex) || ex === '') return { symbol: t.replace(/\./g, '-'), how: ex ? `acción o ETF (${ex})` : 'sin bolsa: se toma como EE.UU.' };
-  if (ex === 'TVC' || ex === 'INDEX') return { symbol: `^${t}`, how: 'índice (por confirmar)' };
-  return { symbol: t.replace(/\./g, '-'), how: `bolsa ${ex} sin traducción: se toma el ticker tal cual` };
+  if (SUFFIX[ex]) return { symbol: `${t.replace(/\*$/, '')}${SUFFIX[ex]}`, how: `stock (${ex})` };
+  if (US.has(ex) || ex === '') return { symbol: t.replace(/\./g, '-'), how: ex ? `stock or ETF (${ex})` : 'no exchange: taken as US' };
+  if (ex === 'TVC' || ex === 'INDEX') return { symbol: `^${t}`, how: 'index (to be confirmed)' };
+  return { symbol: t.replace(/\./g, '-'), how: `exchange ${ex} has no mapping: the ticker is taken as is` };
 }
 
 /** The whole .txt → [{ tv, symbol, how, section }] in order, without duplicates. */

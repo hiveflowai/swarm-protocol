@@ -92,10 +92,10 @@ export function patterns(c) {
     const body = Math.abs(x.close - x.open), range = x.high - x.low || 1e-9;
     const upper = x.high - Math.max(x.open, x.close), lower = Math.min(x.open, x.close) - x.low;
     if (body / range < 0.1) out.push({ index: i, time: x.time, name: 'doji', bias: 'neutral' });
-    else if (lower > body * 2 && upper < body * 0.6 && x.close < p.close) out.push({ index: i, time: x.time, name: 'martillo', bias: 'alcista' });
-    else if (upper > body * 2 && lower < body * 0.6 && x.close > p.close) out.push({ index: i, time: x.time, name: 'estrella fugaz', bias: 'bajista' });
-    if (p.close < p.open && x.close > x.open && x.close >= p.open && x.open <= p.close && body > Math.abs(p.close - p.open)) out.push({ index: i, time: x.time, name: 'envolvente alcista', bias: 'alcista' });
-    if (p.close > p.open && x.close < x.open && x.open >= p.close && x.close <= p.open && body > Math.abs(p.close - p.open)) out.push({ index: i, time: x.time, name: 'envolvente bajista', bias: 'bajista' });
+    else if (lower > body * 2 && upper < body * 0.6 && x.close < p.close) out.push({ index: i, time: x.time, name: 'hammer', bias: 'bullish' });
+    else if (upper > body * 2 && lower < body * 0.6 && x.close > p.close) out.push({ index: i, time: x.time, name: 'shooting star', bias: 'bearish' });
+    if (p.close < p.open && x.close > x.open && x.close >= p.open && x.open <= p.close && body > Math.abs(p.close - p.open)) out.push({ index: i, time: x.time, name: 'bullish engulfing', bias: 'bullish' });
+    if (p.close > p.open && x.close < x.open && x.open >= p.close && x.close <= p.open && body > Math.abs(p.close - p.open)) out.push({ index: i, time: x.time, name: 'bearish engulfing', bias: 'bearish' });
   }
   return out;
 }

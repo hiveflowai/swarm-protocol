@@ -1,5 +1,5 @@
 {
-  "name": "@hiveflow/swarm-build",
+  "name": "@swarmprotocol/build",
   "version": "0.1.0",
   "description": "swarm CLI: doctor (what an app is missing to speak Swarm Protocol), the app skill generator (API, MCP, UI and voice explained to the LLM), OpenAPI → tools, skill validation and the conformance runner.",
   "type": "module",
@@ -7,10 +7,10 @@
   "exports": { ".": "./src/index.js" },
   "files": ["src", "bin"],
   "dependencies": {
-    "@hiveflow/swarm-core": "0.1.0",
-    "@hiveflow/swarm-skills": "0.1.0",
-    "@hiveflow/swarm-conformance": "0.1.0",
-    "@hiveflow/swarm-llm": "0.1.0"
+    "@swarmprotocol/core": "0.1.0",
+    "@swarmprotocol/skills": "0.1.0",
+    "@swarmprotocol/conformance": "0.1.0",
+    "@swarmprotocol/llm": "0.1.0"
   },
   "license": "Apache-2.0"
 }

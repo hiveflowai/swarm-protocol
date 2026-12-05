@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { validate as validateSchema, defineTool, SwarmError } from '@hiveflow/swarm-core';
+import { validate as validateSchema, defineTool, SwarmError } from '@swarmprotocol/core';
 
 export const SKILL_FILE = 'SKILL.md';
 export const NAME_RE = /^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/;

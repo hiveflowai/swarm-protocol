@@ -43,7 +43,7 @@ export async function toUsd(cur) {
   const hit = fxCache.get(code);
   if (hit && Date.now() - hit.at < 60e3) return hit.v / (minor ? minor[1] : 1);
   const [q] = await M.quote([`USD${code}=X`]);
-  if (!q || q.error || !(q.price > 0)) throw httpError(502, `no tengo el tipo de cambio de ${code} a USD`);
+  if (!q || q.error || !(q.price > 0)) throw httpError(502, `no exchange rate from ${code} to USD`);
   fxCache.set(code, { at: Date.now(), v: 1 / q.price });
   return 1 / q.price / (minor ? minor[1] : 1);
 }
@@ -55,12 +55,12 @@ export async function priceOf(symbol) {
   if (symbol.startsWith('PM:')) {
     const [, slug, side] = symbol.split(':');
     const m = await M.polymarketMarket(slug.toLowerCase());
-    if (m.closed) throw httpError(400, 'ese mercado de Polymarket ya cerró');
+    if (m.closed) throw httpError(400, 'that Polymarket market is already closed');
     const i = side === 'NO' ? 1 : 0;
     return { symbol: `PM:${slug.toLowerCase()}${side === 'NO' ? ':NO' : ''}`, kind: 'polymarket', price: m.prices[i], info: { question: m.question, outcome: m.outcomes[i] } };
   }
   const [q] = await M.quote([symbol]);
-  if (!q || q.error || q.price == null) throw httpError(404, `no encontré precio para ${symbol}${q?.error ? ` (${q.error})` : ''}`);
+  if (!q || q.error || q.price == null) throw httpError(404, `no price found for ${symbol}${q?.error ? ` (${q.error})` : ''}`);
   return { symbol, kind: q.kind, price: q.price, info: { name: q.name, currency: q.currency, time: q.time, yield: q.yield ?? undefined } };
 }
 
@@ -87,7 +87,7 @@ export class Sim {
     const a = this.db.get('SELECT * FROM accounts WHERE tenant_id = ? ORDER BY created_at LIMIT 1', tenantId);
     if (a) return a;
     const aid = id('a_');
-    this.db.run('INSERT INTO accounts (id, tenant_id, name, cash, starting_cash, created_at) VALUES (?,?,?,?,?,?)', aid, tenantId, 'Simulador', config.startingCash, config.startingCash, now());
+    this.db.run('INSERT INTO accounts (id, tenant_id, name, cash, starting_cash, created_at) VALUES (?,?,?,?,?,?)', aid, tenantId, 'Simulator', config.startingCash, config.startingCash, now());
     this.db.run('INSERT INTO equity (account_id, at, value) VALUES (?,?,?)', aid, now(), config.startingCash);
     return this.db.get('SELECT * FROM accounts WHERE id = ?', aid);
   }
@@ -102,14 +102,14 @@ export class Sim {
   ensureLedger(a) {
     if (this.db.get('SELECT 1 FROM cash_ledger WHERE account_id = ? LIMIT 1', a.id)) return;
     let bal = a.starting_cash;
-    const rows = [{ at: a.created_at, kind: 'apertura', amount: a.starting_cash, fee: 0, balance: bal, note: 'saldo inicial del simulador' }];
+    const rows = [{ at: a.created_at, kind: 'opening', amount: a.starting_cash, fee: 0, balance: bal, note: 'simulator starting balance' }];
     for (const o of this.db.all("SELECT * FROM orders WHERE account_id = ? AND status = 'filled' ORDER BY filled_at", a.id)) {
       const fee = parse(o.meta, {})?.fee || 0, dir = o.side === 'buy' ? 1 : -1;
       const amount = usesMargin(spec(o.symbol, o.kind)) ? -fee : -dir * o.qty * o.fill_price * multiplier(o.kind, o.symbol) - fee;
       bal += amount;
-      rows.push({ at: o.filled_at, kind: o.side === 'buy' ? 'compra' : 'venta', symbol: o.symbol, qty: o.qty, price: o.fill_price, amount, fee, balance: bal, order: o.id, note: o.note });
+      rows.push({ at: o.filled_at, kind: o.side === 'buy' ? 'buy' : 'sell', symbol: o.symbol, qty: o.qty, price: o.fill_price, amount, fee, balance: bal, order: o.id, note: o.note });
     }
-    if (Math.abs(bal - a.cash) > 0.01) rows.push({ at: now(), kind: 'ajuste', amount: a.cash - bal, fee: 0, balance: a.cash, note: 'cuadre con el efectivo actual (reinicios anteriores al registro)' });
+    if (Math.abs(bal - a.cash) > 0.01) rows.push({ at: now(), kind: 'adjustment', amount: a.cash - bal, fee: 0, balance: a.cash, note: 'squared with the current cash (resets from before the register)' });
     for (const r of rows) this.db.run('INSERT INTO cash_ledger (id, tenant_id, account_id, at, kind, symbol, qty, price, amount, fee, balance, order_id, note) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', id('cl_'), a.tenant_id, a.id, r.at, r.kind, r.symbol || null, r.qty ?? null, r.price ?? null, +r.amount.toFixed(2), +r.fee.toFixed(2), +r.balance.toFixed(2), r.order || null, r.note || null);
   }
   ledger(ctx, { limit = 200, kind } = {}) {
@@ -118,20 +118,20 @@ export class Sim {
     const rows = kind ? this.db.all('SELECT * FROM cash_ledger WHERE account_id = ? AND kind = ? ORDER BY at DESC, rowid DESC LIMIT ?', a.id, kind, limit) : this.db.all('SELECT * FROM cash_ledger WHERE account_id = ? ORDER BY at DESC, rowid DESC LIMIT ?', a.id, limit);
     const sum = (k) => this.db.get('SELECT COALESCE(SUM(amount), 0) AS s FROM cash_ledger WHERE account_id = ? AND kind = ?', a.id, k).s;
     const fees = this.db.get('SELECT COALESCE(SUM(fee), 0) AS s FROM cash_ledger WHERE account_id = ?', a.id).s;
-    return { cash: a.cash, totals: { depositos: sum('deposito'), retiros: sum('retiro'), comisiones: fees }, rows };
+    return { cash: a.cash, totals: { deposits: sum('deposit'), withdrawals: sum('withdrawal'), commissions: fees }, rows };
   }
   /** Paper money in or out. Deposits and withdrawals also move the starting capital, so P&L stays honest. */
   cashMove(ctx, { action, amount, note }) {
     const a = this.account(ctx);
     const n = Number(amount);
-    if (!(n > 0) || n > 1e9) throw httpError(400, 'monto: un número mayor a 0');
-    if (!['deposit', 'withdraw'].includes(action)) throw httpError(400, 'action: deposit o withdraw');
-    if (action === 'withdraw' && n > a.cash) throw httpError(400, `solo tienes ${money(a.cash)} en efectivo`);
+    if (!(n > 0) || n > 1e9) throw httpError(400, 'amount: a number greater than 0');
+    if (!['deposit', 'withdraw'].includes(action)) throw httpError(400, 'action: deposit or withdraw');
+    if (action === 'withdraw' && n > a.cash) throw httpError(400, `you only have ${money(a.cash)} in cash`);
     this.ensureLedger(a);
     const signed = action === 'deposit' ? n : -n;
     this.db.tx(() => {
       this.db.run('UPDATE accounts SET cash = cash + ?, starting_cash = starting_cash + ? WHERE id = ?', signed, signed, a.id);
-      this.ledgerAdd(a, { kind: action === 'deposit' ? 'deposito' : 'retiro', amount: signed, note: note ? String(note).slice(0, 200) : null });
+      this.ledgerAdd(a, { kind: action === 'deposit' ? 'deposit' : 'withdrawal', amount: signed, note: note ? String(note).slice(0, 200) : null });
     });
     return { ok: true, cash: this.account(ctx).cash, startingCash: this.account(ctx).starting_cash };
   }
@@ -144,7 +144,7 @@ export class Sim {
       this.db.run("UPDATE orders SET status = 'cancelled' WHERE account_id = ? AND status = 'open'", a.id);
       this.db.run('UPDATE accounts SET cash = starting_cash WHERE id = ?', a.id);
       this.db.run('INSERT INTO equity (account_id, at, value) VALUES (?,?,?)', a.id, now(), a.starting_cash);
-      this.ledgerAdd(a, { kind: 'reinicio', amount: a.starting_cash - a.cash, note: 'reinicio del simulador: posiciones cerradas sin operar' });
+      this.ledgerAdd(a, { kind: 'reset', amount: a.starting_cash - a.cash, note: 'simulator reset: positions closed without trading' });
     });
     return { ok: true, cash: a.starting_cash };
   }
@@ -152,9 +152,9 @@ export class Sim {
   /** Explains an order before sending it, in plain words: cost, risk to the stop, margin, rule warnings. */
   async preview(ctx, o) {
     const p = await this.priceFn(o.symbol);
-    if (!(p.price > 0)) throw httpError(400, `${p.symbol} cotiza en 0: no hay nada que comprar o vender ahí (¿una opción que vence sin valor?)`);
+    if (!(p.price > 0)) throw httpError(400, `${p.symbol} is quoted at 0: there is nothing to buy or sell there (an option expiring worthless?)`);
     const qty = Number(o.qty);
-    if (!(qty > 0)) throw httpError(400, 'la cantidad debe ser mayor a 0');
+    if (!(qty > 0)) throw httpError(400, 'the quantity must be greater than 0');
     const side = o.side === 'sell' ? 'sell' : 'buy';
     const sp = spec(p.symbol, p.kind);
     const mult = sp.mult;
@@ -171,35 +171,35 @@ export class Sim {
     const opening = !pos || Math.sign(pos.qty) === (side === 'buy' ? 1 : -1);
     const usd = (v) => money(v);
     const inCur = (v) => (cur === 'USD' ? usd(v) : `${moneyIn(v, cur)} (≈ ${usd(v * rate)})`);
-    const unitTxt = sp.kind === 'future' ? (qty === 1 ? 'contrato' : 'contratos') : unit(p.kind);
-    if (side === 'buy') lines.push(opening ? `Compras ${qty} ${unitTxt} de ${p.symbol} a ~${fmt(price)} ${cur}${usesMargin(sp) ? `: controlas ${inCur(notional)}` : ` = ${inCur(notional)}`} + comisión ${usd(fee)}.` : `Recompras ${qty} para cerrar (o reducir) tu venta en corto.`);
-    else lines.push(pos && pos.qty > 0 ? `Vendes ${qty} de tus ${pos.qty} ${unitTxt} de ${p.symbol} a ~${fmt(price)} ${cur} (${inCur(notional)}).` : `Vendes en corto ${qty} ${unitTxt} de ${p.symbol} a ~${fmt(price)} ${cur}: ganas si baja, pierdes si sube.`);
+    const unitTxt = sp.kind === 'future' ? (qty === 1 ? 'contract' : 'contracts') : unit(p.kind);
+    if (side === 'buy') lines.push(opening ? `You buy ${qty} ${unitTxt} of ${p.symbol} at ~${fmt(price)} ${cur}${usesMargin(sp) ? `: you control ${inCur(notional)}` : ` = ${inCur(notional)}`} + commission ${usd(fee)}.` : `You buy back ${qty} to close (or reduce) your short sale.`);
+    else lines.push(pos && pos.qty > 0 ? `You sell ${qty} of your ${pos.qty} ${unitTxt} of ${p.symbol} at ~${fmt(price)} ${cur} (${inCur(notional)}).` : `You sell short ${qty} ${unitTxt} of ${p.symbol} at ~${fmt(price)} ${cur}: you gain if it falls, you lose if it rises.`);
     if (sp.kind === 'future') {
-      lines.push(`Futuro de ${sp.name}: cada contrato son ${mult.toLocaleString('en-US')} ${sp.unit}, así que cada 1.00 que se mueve el precio son ${inCur(mult)} por contrato (el mínimo, ${sp.tick}, son ${inCur(sp.tickValue)}).`);
-      lines.push(`No pagas el valor completo: se aparta un margen de ~${usd(margin)} (${(sp.margin * 100).toFixed(0)}% del valor, aproximado). Tu efectivo sube o baja con la ganancia o la pérdida, que puede ser mayor que el margen.`);
-      if (sp.front) lines.push(`El precio sigue el contrato del frente (${sp.front.code}, ${sp.front.month}); los futuros vencen, y antes de eso se "ruedan" al siguiente.`);
-      if (sp.unknown) lines.push('No tengo la ficha de este futuro: tomo multiplicador 1. Verifica el tamaño del contrato antes de practicar con él.');
+      lines.push(`${sp.name} future: each contract is ${mult.toLocaleString('en-US')} ${sp.unit}, so every 1.00 the price moves is ${inCur(mult)} per contract (the minimum move, ${sp.tick}, is ${inCur(sp.tickValue)}).`);
+      lines.push(`You do not pay the full value: a margin of ~${usd(margin)} is set aside (${(sp.margin * 100).toFixed(0)}% of the value, approximate). Your cash goes up or down with the gain or loss, which can be larger than the margin.`);
+      if (sp.front) lines.push(`The price follows the front contract (${sp.front.code}, ${sp.front.month}); futures expire, and before that they are "rolled" to the next one.`);
+      if (sp.unknown) lines.push('I do not have the spec for this future: using multiplier 1. Check the contract size before practicing with it.');
     }
     if (sp.kind === 'fx') {
       const lots = qty / sp.lot, pipValue = qty * sp.pip * rate;
-      lines.push(`En forex se opera en lotes: ${qty.toLocaleString('en-US')} ${sp.base} = ${lots >= 0.01 ? lots.toFixed(2) : lots} lote(s) estándar (100,000). Un pip (${sp.pip}) vale ~${usd(pipValue)} con esta cantidad.`);
-      lines.push(`Apalancamiento ${sp.leverage}:1 (${sp.major ? 'par mayor' : 'par menor o exótico'}): se apartan ~${usd(margin)} de margen. Ganas o pierdes en ${cur} y se convierte a dólares.`);
+      lines.push(`Forex trades in lots: ${qty.toLocaleString('en-US')} ${sp.base} = ${lots >= 0.01 ? lots.toFixed(2) : lots} standard lot(s) (100,000). One pip (${sp.pip}) is worth ~${usd(pipValue)} at this quantity.`);
+      lines.push(`Leverage ${sp.leverage}:1 (${sp.major ? 'major pair' : 'minor or exotic pair'}): ~${usd(margin)} of margin is set aside. You gain or lose in ${cur}, converted to dollars.`);
     }
-    if (sp.kind === 'bond') lines.push(`${sp.name}: el precio es por cada 100 de valor nominal y sale de su rendimiento (bono cupón cero, aproximado). Si las tasas suben, el precio baja. Cada bono vale ${sp.face.toLocaleString('en-US')} ${sp.currency} al vencer.`);
-    if (sp.kind === 'fund') lines.push('Es un fondo mutuo: las órdenes se ejecutan una vez al día, al precio de cierre (NAV) que el fondo publica después de que cierra el mercado. Por eso la orden queda pendiente hasta ese precio.');
-    if (cur !== 'USD' && sp.kind !== 'fx' && !/^USD[TC]?$/.test(cur)) lines.push(`${p.symbol} cotiza en ${currencyName(cur)} (${cur}); tu cuenta está en dólares, al tipo de cambio de ~${(1 / rate).toFixed(4)} ${cur} por USD. Si el ${cur} se mueve, también cambia tu resultado.`);
+    if (sp.kind === 'bond') lines.push(`${sp.name}: the price is per 100 of face value and comes from its yield (zero-coupon bond, approximate). If rates rise, the price falls. Each bond is worth ${sp.face.toLocaleString('en-US')} ${sp.currency} at maturity.`);
+    if (sp.kind === 'fund') lines.push('This is a mutual fund: orders execute once a day, at the closing price (NAV) the fund publishes after the market closes. That is why the order stays pending until that price.');
+    if (cur !== 'USD' && sp.kind !== 'fx' && !/^USD[TC]?$/.test(cur)) lines.push(`${p.symbol} is quoted in ${currencyName(cur)} (${cur}); your account is in dollars, at an exchange rate of ~${(1 / rate).toFixed(4)} ${cur} per USD. If the ${cur} moves, your result changes too.`);
     if (p.kind === 'option') {
-      lines.push(`Cada contrato controla 100 acciones${side === 'buy' ? `; pagas la prima completa (${inCur(notional)}) y es lo máximo que puedes perder comprando` : ''}.`);
+      lines.push(`Each contract controls 100 shares${side === 'buy' ? `; you pay the full premium (${inCur(notional)}), which is the most you can lose when buying` : ''}.`);
       const oc = O.parseOcc(p.symbol);
-      if (side === 'sell' && opening && oc) lines.push(oc.type === 'call' ? `Vender un call (lanzar): cobras la prima, pero te obligas a vender 100 acciones de ${oc.underlying} a ${oc.strike} por contrato. En el simulador necesitas tener esas acciones (call cubierto).` : `Vender un put: cobras la prima, pero te obligas a comprar 100 acciones de ${oc.underlying} a ${oc.strike} por contrato. En el simulador necesitas el efectivo para eso (put con efectivo garantizado).`);
+      if (side === 'sell' && opening && oc) lines.push(oc.type === 'call' ? `Selling a call (writing it): you collect the premium, but you commit to selling 100 shares of ${oc.underlying} at ${oc.strike} per contract. In the simulator you need to hold those shares (covered call).` : `Selling a put: you collect the premium, but you commit to buying 100 shares of ${oc.underlying} at ${oc.strike} per contract. In the simulator you need the cash for that (cash-secured put).`);
     }
-    if (p.kind === 'polymarket') lines.push(`Cada acción paga 1 USDC (un dólar digital) si "${p.info.outcome}" resulta cierto y 0 si no. El precio ${fmt(price)} USDC equivale a ${Math.round(price * 100)}% de probabilidad según el mercado.`);
+    if (p.kind === 'polymarket') lines.push(`Each share pays 1 USDC (a digital dollar) if "${p.info.outcome}" turns out true and 0 if not. The price ${fmt(price)} USDC means a ${Math.round(price * 100)}% probability according to the market.`);
     let risk = null;
     if (o.stopLoss) {
       risk = Math.abs(price - Number(o.stopLoss)) * qty * mult * rate;
-      lines.push(`Si el precio llega a tu stop (${fmt(o.stopLoss)} ${cur}) pierdes ~${usd(risk)} (${((risk / this.equity(ctx).equity) * 100).toFixed(2)}% de tu cuenta).`);
-    } else if (opening) lines.push('No pusiste stop-loss: no hay un límite a lo que puedes perder en esta operación.');
-    if (o.takeProfit) lines.push(`Si llega a tu objetivo (${fmt(o.takeProfit)} ${cur}) ganas ~${usd(Math.abs(Number(o.takeProfit) - price) * qty * mult * rate)}.`);
+      lines.push(`If the price reaches your stop (${fmt(o.stopLoss)} ${cur}) you lose ~${usd(risk)} (${((risk / this.equity(ctx).equity) * 100).toFixed(2)}% of your account).`);
+    } else if (opening) lines.push('You set no stop-loss: there is no limit to what you can lose on this trade.');
+    if (o.takeProfit) lines.push(`If it reaches your target (${fmt(o.takeProfit)} ${cur}) you gain ~${usd(Math.abs(Number(o.takeProfit) - price) * qty * mult * rate)}.`);
     let context = null;
     if (opening && this.db.get("SELECT 1 FROM rules WHERE tenant_id = ? AND key IN ('trendFilter', 'avoidOverbought')", ctx.tenantId)) { try { context = await this.contextFn(p.symbol, p.kind); } catch { /* */ } }
     const warnings = opening ? this.checkRules(ctx, { ...o, price, notional: margin ?? notionalUsd, risk, kind: p.kind, side, context }) : [];
@@ -210,14 +210,14 @@ export class Sim {
     const rules = Object.fromEntries(this.db.all('SELECT key, value FROM rules WHERE tenant_id = ?', ctx.tenantId).map((r) => [r.key, parse(r.value)]));
     const eq = this.equity(ctx).equity;
     const w = [];
-    if (rules.requireStop?.on && !o.stopLoss && !['option', 'polymarket'].includes(o.kind)) w.push({ rule: 'requireStop', text: `Tu regla: siempre con stop-loss. ${rules.requireStop.why || ''}`.trim() });
-    if (rules.maxRiskPct?.value && o.risk != null && (o.risk / eq) * 100 > rules.maxRiskPct.value) w.push({ rule: 'maxRiskPct', text: `Arriesgas ${((o.risk / eq) * 100).toFixed(2)}% y tu límite es ${rules.maxRiskPct.value}% por operación.` });
-    if (rules.maxPositionPct?.value && (o.notional / eq) * 100 > rules.maxPositionPct.value) w.push({ rule: 'maxPositionPct', text: `La posición sería ${((o.notional / eq) * 100).toFixed(1)}% de tu cuenta y tu límite es ${rules.maxPositionPct.value}%.` });
-    if (rules.blockedHours?.hours?.length && rules.blockedHours.hours.includes(new Date().getUTCHours())) w.push({ rule: 'blockedHours', text: `A esta hora (UTC ${new Date().getUTCHours()}) tus operaciones han salido mal: ${rules.blockedHours.why || ''}`.trim() });
+    if (rules.requireStop?.on && !o.stopLoss && !['option', 'polymarket'].includes(o.kind)) w.push({ rule: 'requireStop', text: `Your rule: always use a stop-loss. ${rules.requireStop.why || ''}`.trim() });
+    if (rules.maxRiskPct?.value && o.risk != null && (o.risk / eq) * 100 > rules.maxRiskPct.value) w.push({ rule: 'maxRiskPct', text: `You risk ${((o.risk / eq) * 100).toFixed(2)}% and your limit is ${rules.maxRiskPct.value}% per trade.` });
+    if (rules.maxPositionPct?.value && (o.notional / eq) * 100 > rules.maxPositionPct.value) w.push({ rule: 'maxPositionPct', text: `The position would be ${((o.notional / eq) * 100).toFixed(1)}% of your account and your limit is ${rules.maxPositionPct.value}%.` });
+    if (rules.blockedHours?.hours?.length && rules.blockedHours.hours.includes(new Date().getUTCHours())) w.push({ rule: 'blockedHours', text: `At this hour (UTC ${new Date().getUTCHours()}) your trades have gone badly: ${rules.blockedHours.why || ''}`.trim() });
     const dir = o.side === 'buy' ? 1 : -1;
-    if (rules.trendFilter?.on && o.context?.aboveSma50 != null && (o.context.aboveSma50 ? 1 : -1) !== dir) w.push({ rule: 'trendFilter', text: `Vas contra la tendencia (precio ${o.context.aboveSma50 ? 'arriba' : 'abajo'} de su media de 50). ${rules.trendFilter.why || ''}`.trim() });
-    if (rules.avoidOverbought?.on && dir > 0 && o.context?.rsi > 70) w.push({ rule: 'avoidOverbought', text: `El RSI está en ${o.context.rsi}: compras en sobrecompra. ${rules.avoidOverbought.why || ''}`.trim() });
-    if (rules.blockedKinds?.kinds?.includes(o.kind)) w.push({ rule: 'blockedKinds', text: `Tu historial en ${o.kind} va en pérdida; la regla te pide practicar ahí con tamaño menor.` });
+    if (rules.trendFilter?.on && o.context?.aboveSma50 != null && (o.context.aboveSma50 ? 1 : -1) !== dir) w.push({ rule: 'trendFilter', text: `You are going against the trend (price ${o.context.aboveSma50 ? 'above' : 'below'} its 50-day average). ${rules.trendFilter.why || ''}`.trim() });
+    if (rules.avoidOverbought?.on && dir > 0 && o.context?.rsi > 70) w.push({ rule: 'avoidOverbought', text: `RSI is at ${o.context.rsi}: you are buying into overbought. ${rules.avoidOverbought.why || ''}`.trim() });
+    if (rules.blockedKinds?.kinds?.includes(o.kind)) w.push({ rule: 'blockedKinds', text: `Your history in ${o.kind} is at a loss; the rule asks you to practice there with a smaller size.` });
     return w;
   }
 
@@ -225,10 +225,10 @@ export class Sim {
     const a = this.account(ctx);
     const pv = await this.preview(ctx, o);
     const type = ['market', 'limit', 'stop'].includes(o.type) ? o.type : 'market';
-    if (type === 'limit' && !(Number(o.limitPrice) > 0)) throw httpError(400, 'una orden límite necesita precio límite');
-    if (type === 'stop' && !(Number(o.stopPrice) > 0)) throw httpError(400, 'una orden stop necesita precio de activación');
+    if (type === 'limit' && !(Number(o.limitPrice) > 0)) throw httpError(400, 'a limit order needs a limit price');
+    if (type === 'stop' && !(Number(o.stopPrice) > 0)) throw httpError(400, 'a stop order needs a trigger price');
     const block = pv.warnings.filter((w) => this.ruleMode(ctx, w.rule) === 'block');
-    if (block.length && !o.override) throw httpError(422, `bloqueada por tus reglas: ${block.map((b) => b.text).join(' ')}`);
+    if (block.length && !o.override) throw httpError(422, `blocked by your rules: ${block.map((b) => b.text).join(' ')}`);
     let context = null;
     try { context = await this.contextFn(pv.symbol, pv.kind); } catch { /* context is best-effort */ }
     const oid = id('o_');
@@ -253,7 +253,7 @@ export class Sim {
   cancel(ctx, oid) {
     const o = this.db.get("SELECT * FROM orders WHERE id = ? AND tenant_id = ? AND status = 'open'", oid, ctx.tenantId);
     const r = this.db.run("UPDATE orders SET status = 'cancelled' WHERE id = ? AND tenant_id = ? AND status = 'open'", oid, ctx.tenantId);
-    if (!r.changes) throw httpError(404, 'no hay una orden abierta con ese id');
+    if (!r.changes) throw httpError(404, 'no open order with that id');
     const b = parse(o?.meta, {})?.bracket;
     if (b) this.setPositionMeta(o.account_id, o.symbol, { [b === 'sl' ? 'stopLoss' : 'takeProfit']: null });
     return { ok: true };
@@ -266,12 +266,12 @@ export class Sim {
   /** Moves a resting order (dragging its line on the chart): new price and/or quantity. */
   async modify(ctx, oid, { price, qty, note } = {}) {
     const o = this.db.get("SELECT * FROM orders WHERE id = ? AND tenant_id = ? AND status = 'open'", oid, ctx.tenantId);
-    if (!o) throw httpError(404, 'no hay una orden abierta con ese id');
-    if (o.type === 'market') throw httpError(400, 'una orden de mercado no tiene precio que mover');
+    if (!o) throw httpError(404, 'no open order with that id');
+    if (o.type === 'market') throw httpError(400, 'a market order has no price to move');
     const px = price === undefined || price === null || price === '' ? null : Number(price);
-    if (px !== null && !(px > 0)) throw httpError(400, 'el precio debe ser mayor a 0');
+    if (px !== null && !(px > 0)) throw httpError(400, 'the price must be greater than 0');
     const q = qty === undefined || qty === null || qty === '' ? null : Number(qty);
-    if (q !== null && !(q > 0)) throw httpError(400, 'la cantidad debe ser mayor a 0');
+    if (q !== null && !(q > 0)) throw httpError(400, 'the quantity must be greater than 0');
     if (px !== null) this.db.run(`UPDATE orders SET ${o.type === 'limit' ? 'limit_price' : 'stop_price'} = ? WHERE id = ?`, +px.toFixed(6), o.id);
     if (q !== null) this.db.run('UPDATE orders SET qty = ? WHERE id = ?', q, o.id);
     if (note !== undefined && note !== null) this.db.run('UPDATE orders SET note = ? WHERE id = ?', String(note).trim().slice(0, 200) || null, o.id);
@@ -285,7 +285,7 @@ export class Sim {
     const a = this.account(ctx);
     const sym = String(symbol || '').trim();
     const pos = this.db.get('SELECT * FROM positions WHERE account_id = ? AND symbol = ?', a.id, sym) || this.db.get('SELECT * FROM positions WHERE account_id = ? AND upper(symbol) = upper(?)', a.id, sym);
-    if (!pos) throw httpError(404, `no tienes una posición abierta en ${sym}`);
+    if (!pos) throw httpError(404, `you have no open position in ${sym}`);
     const close = pos.qty > 0 ? 'sell' : 'buy';
     const open = this.db.all("SELECT * FROM orders WHERE account_id = ? AND symbol = ? AND status = 'open' AND meta LIKE '%\"bracket\"%'", a.id, pos.symbol);
     const set = async (kind, value) => {
@@ -293,7 +293,7 @@ export class Sim {
       const cur = open.find((o) => parse(o.meta, {}).bracket === kind);
       if (value === null || value === '') { if (cur) this.cancel(ctx, cur.id); return; }
       const v = Number(value);
-      if (!(v > 0)) throw httpError(400, `${kind === 'sl' ? 'stop-loss' : 'objetivo'}: un precio mayor a 0`);
+      if (!(v > 0)) throw httpError(400, `${kind === 'sl' ? 'stop-loss' : 'target'}: a price greater than 0`);
       if (cur) { await this.modify(ctx, cur.id, { price: v }); return; }
       this.db.run(`INSERT INTO orders (id, tenant_id, account_id, symbol, kind, side, qty, type, ${kind === 'sl' ? 'stop_price' : 'limit_price'}, status, note, meta, created_at) VALUES (?,?,?,?,?,?,?,?,?,'open',?,?,?)`, id('o_'), ctx.tenantId, a.id, pos.symbol, pos.kind, close, Math.abs(pos.qty), kind === 'sl' ? 'stop' : 'limit', v, kind === 'sl' ? 'stop-loss' : 'take-profit', json({ bracket: kind }), now());
       this.setPositionMeta(a.id, pos.symbol, { [kind === 'sl' ? 'stopLoss' : 'takeProfit']: v });
@@ -334,23 +334,23 @@ export class Sim {
     const opening = cur === 0 || Math.sign(delta) === Math.sign(cur) ? Math.abs(delta) : Math.max(0, Math.abs(delta) - Math.abs(cur));
     if (opening > 0) {
       const free = a.cash - this.marginUsed(a);
-      if (after < 0 && o.kind === 'polymarket') { this.reject(o, 'en el simulador no se venden en corto acciones de Polymarket'); return null; }
-      if (after < 0 && sp.kind === 'fund') { this.reject(o, 'los fondos mutuos no se venden en corto'); return null; }
+      if (after < 0 && o.kind === 'polymarket') { this.reject(o, 'Polymarket shares cannot be sold short in the simulator'); return null; }
+      if (after < 0 && sp.kind === 'fund') { this.reject(o, 'mutual funds cannot be sold short'); return null; }
       if (after < 0 && o.kind === 'option') {
         // writing options: only covered calls and cash-secured puts
         const oc = O.parseOcc(o.symbol);
         const contracts = Math.abs(after);
         if (oc?.type === 'call') {
           const shares = this.db.get('SELECT qty FROM positions WHERE account_id = ? AND symbol = ?', a.id, oc.underlying)?.qty || 0;
-          if (shares < contracts * 100) { this.reject(o, `para vender ${contracts} call(s) necesitas ${contracts * 100} acciones de ${oc.underlying} (tienes ${shares}): en el simulador solo se permiten calls cubiertos`); return null; }
+          if (shares < contracts * 100) { this.reject(o, `to sell ${contracts} call(s) you need ${contracts * 100} shares of ${oc.underlying} (you have ${shares}): the simulator only allows covered calls`); return null; }
         } else if (oc) {
           const need = oc.strike * 100 * contracts * (await this.rate(curOf(oc.underlying, 'stock')));
-          if (need > free + opening * price * mult * rate) { this.reject(o, `para vender ${contracts} put(s) necesitas ${money(need)} libres para comprar las acciones si te las asignan (put con efectivo garantizado)`); return null; }
+          if (need > free + opening * price * mult * rate) { this.reject(o, `to sell ${contracts} put(s) you need ${money(need)} free to buy the shares if they are assigned to you (cash-secured put)`); return null; }
         }
       }
       const freed = !margined && opening < Math.abs(delta) ? Math.abs(cur) * price * mult * rate * (dir > 0 ? -1 : 1) : 0; // cash from the part that closes
       const need = margined ? opening * price * mult * rate * sp.margin + fee : dir > 0 ? opening * price * mult * rate + fee : opening * price * mult * rate * 0.5 + fee;
-      if (need > free + Math.max(0, freed) + Math.max(0, realized) + 1e-6) { this.reject(o, `no alcanza ${margined ? 'el margen' : 'el efectivo'}: necesitas ${money(need)} y tienes ${money(free)} libres`); return null; }
+      if (need > free + Math.max(0, freed) + Math.max(0, realized) + 1e-6) { this.reject(o, `not enough ${margined ? 'margin' : 'cash'}: you need ${money(need)} and have ${money(free)} free`); return null; }
     }
     let exitCtx = null;
     if (closing) { try { exitCtx = await this.contextFn(o.symbol, o.kind); } catch { /* */ } }
@@ -358,8 +358,8 @@ export class Sim {
     this.db.tx(() => {
       this.db.run("UPDATE orders SET status = 'filled', fill_price = ?, filled_at = ?, meta = ? WHERE id = ?", price, now(), json({ ...parse(o.meta, {}), fee, fx: rate }), o.id);
       this.db.run('UPDATE accounts SET cash = cash + ? WHERE id = ?', cashDelta, a.id);
-      const what = settlement ? 'liquidacion' : o.side === 'buy' ? (cur < 0 ? 'recompra' : 'compra') : (cur > 0 ? 'venta' : 'venta en corto');
-      this.ledgerAdd(a, { kind: what, symbol: o.symbol, qty: o.qty, price, amount: cashDelta, fee, orderId: o.id, note: [margined ? (closing ? `${sp.kind === 'future' ? 'futuro' : 'forex'}: resultado ${money(realized)}` : `${sp.kind === 'future' ? 'futuro' : 'forex'}: margen apartado`) : null, rate !== 1 ? `tipo de cambio ${(1 / rate).toFixed(4)}` : null, o.note].filter(Boolean).join(' · ') || null });
+      const what = settlement ? 'settlement' : o.side === 'buy' ? (cur < 0 ? 'buy to cover' : 'buy') : (cur > 0 ? 'sell' : 'sell short');
+      this.ledgerAdd(a, { kind: what, symbol: o.symbol, qty: o.qty, price, amount: cashDelta, fee, orderId: o.id, note: [margined ? (closing ? `${sp.kind === 'future' ? 'future' : 'forex'}: result ${money(realized)}` : `${sp.kind === 'future' ? 'future' : 'forex'}: margin set aside`) : null, rate !== 1 ? `exchange rate ${(1 / rate).toFixed(4)}` : null, o.note].filter(Boolean).join(' · ') || null });
       if (closing) {
         // closing (part of) the position: book a trade
         const pnl = realized - fee - (pMeta.entryFee || 0) * (closedQty / Math.abs(cur));
@@ -425,7 +425,7 @@ export class Sim {
         const o = O.parseOcc(p.symbol);
         if (!o || O.yearsTo(o.expiry) > 0) continue;
         try { const [q] = await M.quote([o.underlying]); if (q?.price == null) continue; px = o.type === 'call' ? Math.max(0, q.price - o.strike) : Math.max(0, o.strike - q.price); } catch { continue; }
-        why = `vencimiento ${o.expiry}`;
+        why = `expiry ${o.expiry}`;
       } else {
         try {
           const [, slug, side] = p.symbol.split(':');
@@ -434,7 +434,7 @@ export class Sim {
           const i = side === 'NO' ? 1 : 0;
           if (!(m.prices[i] <= 0.01 || m.prices[i] >= 0.99)) continue; // closed but not resolved yet
           px = m.prices[i] >= 0.99 ? 1 : 0;
-          why = `resolución: ${m.outcomes[i]} ${px ? 'ocurrió' : 'no ocurrió'}`;
+          why = `resolution: ${m.outcomes[i]} ${px ? 'happened' : 'did not happen'}`;
         } catch { continue; }
       }
       const oid = id('o_');
@@ -499,7 +499,7 @@ export class Sim {
 
 const hydrate = (t) => ({ ...t, entry_context: parse(t.entry_context), exit_context: parse(t.exit_context), review: parse(t.review) });
 const num = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
-const unit = (k) => ({ option: 'contratos', polymarket: 'acciones del resultado', crypto: 'unidades', fx: 'unidades', commodity: 'contratos', future: 'contratos', bond: 'bonos', fund: 'participaciones' }[k] || 'acciones');
+const unit = (k) => ({ option: 'contracts', polymarket: 'outcome shares', crypto: 'units', fx: 'units', commodity: 'contracts', future: 'contracts', bond: 'bonds', fund: 'fund units' }[k] || 'shares');
 export const money = (n) => `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmt = (n) => (Number(n) < 2 ? Number(n).toFixed(4) : Number(n).toFixed(2));
 

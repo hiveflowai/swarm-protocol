@@ -1,6 +1,6 @@
 // The user's open screens (SSE connections) and the UI relay: a UI verb is sent to ONE screen
 // (the one the user touched last, or the device asked for) and the call waits for that screen's ack.
-import { SwarmError, randomId } from '@hiveflow/swarm-core';
+import { SwarmError, randomId } from '@swarmprotocol/core';
 
 export class Screens {
   constructor() { this.byUser = new Map(); }

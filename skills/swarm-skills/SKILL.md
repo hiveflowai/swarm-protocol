@@ -42,7 +42,7 @@ Set `swarm.always-loaded: "true"` only for short skills every conversation needs
 ## In code
 
 ```js
-import { SkillLibrary } from '@hiveflow/swarm-skills';
+import { SkillLibrary } from '@swarmprotocol/skills';
 const skills = new SkillLibrary();
 skills.loadAll('./skills');                 // { loaded, problems }
 createSwarmApp({ …, skills, appSkill: 'app-notes' });

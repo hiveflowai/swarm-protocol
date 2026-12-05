@@ -5,7 +5,7 @@ The `ui_*` tools act on the screen the person has open (the one used last, or `d
 | Verb | Use |
 |---|---|
 | `ui_state` | what is on screen: section, panels, controls with ids |
-| `ui_open` | open a section (inicio, mercados, grafica, noticias, polymarket, simulador, algoritmos, coach, aprender, cerebro, ajustes) |
+| `ui_open` | open a section (home, markets, chart, news, polymarket, simulator, algorithms, coach, learn, brain, settings) |
 | `ui_set` | type or choose a value in a control (id from ui_state) |
 | `ui_click` | press a button; delicate ones ask the person first |
 | `ui_scroll` | top, bottom or a control |

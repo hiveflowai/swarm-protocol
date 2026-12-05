@@ -6,12 +6,8 @@ export const PROTOCOL_VERSION = '0.1.0';
 
 /** Who is acting. Every tool call carries one. */
 export const ACTORS = Object.freeze(['user', 'voice', 'agent']);
-/** Aliases accepted on the wire (Panal, Investal and Hiveflow used Spanish names). */
-export const ACTOR_ALIASES = Object.freeze({
-  usuario: 'user', user: 'user', human: 'user',
-  voz: 'voice', voice: 'voice', 'ia-voz': 'voice',
-  agente: 'agent', agent: 'agent', 'ia-mcp': 'agent', ia: 'agent',
-});
+/** Names accepted on the wire. Apps with older clients can add their own with createSwarmApp({ compat: { actorAliases } }). */
+export const ACTOR_ALIASES = Object.freeze({ user: 'user', human: 'user', voice: 'voice', agent: 'agent' });
 /** Risk level of an action. */
 export const LEVELS = Object.freeze(['free', 'write', 'sensitive', 'critical']);
 /** Stored setting per user × org × action. */
@@ -20,15 +16,16 @@ export const VALUES = Object.freeze(['ask', 'allow', 'deny']);
 export const DECISIONS = Object.freeze(['once', 'always', 'deny']);
 /** How the person answered. */
 export const VIAS = Object.freeze(['click', 'voice']);
-/** Categories that are never allowed by voice (decision of 2026-11-18). */
+/** Categories that are never allowed by voice (a protocol rule). */
 export const VOICE_BLACKLIST = Object.freeze(['delete', 'credentials', 'billing']);
 /** The UI verbs every Swarm app understands. */
 export const UI_VERBS = Object.freeze(['state', 'open', 'set', 'click', 'scroll', 'highlight', 'notify']);
 /** Default for each level when the user has not chosen. */
 export const LEVEL_DEFAULTS = Object.freeze({ free: 'allow', write: 'allow', sensitive: 'ask', critical: 'ask' });
 
-export function normalizeActor(a, fallback = 'agent') {
-  const v = ACTOR_ALIASES[String(a ?? '').trim().toLowerCase()];
+export function normalizeActor(a, fallback = 'agent', extraAliases = null) {
+  const k = String(a ?? '').trim().toLowerCase();
+  const v = ACTOR_ALIASES[k] || extraAliases?.[k];
   return v || fallback;
 }
 

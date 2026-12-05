@@ -2,12 +2,13 @@
 //
 //   const voice = createVoice({ ui: swarm.ui, sdk: { vapi: Vapi, elevenlabs: Conversation } });
 //   await voice.start('vapi' | 'elevenlabs' | 'openai' | 'browser');
-//   voice.tell('RESULTADO de backtest: …');   // queued while the assistant speaks
+//   voice.tell('RESULT of backtest: …');   // queued while the assistant speaks
 //   voice.stop();
 //
 // Tools run here: ui_* verbs go straight to the page (instant), every other tool goes to
 // POST /api/tools/<name> with swarm-actor: voice, so the server applies permissions and the
-// never-by-voice list. Slow tools answer at once ("working on it") and report a RESULTADO later.
+// never-by-voice list. Slow tools answer at once ("working on it") and report a RESULT later.
+// Every text the voice hears or says comes from DEFAULT_VOICE_STRINGS; pass `strings` to change them.
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,9 +26,26 @@ async function get(base, path) {
   return data;
 }
 
+/** Messages sent to the voice model and phrases the browser voice says. Override with createVoice({ strings }). */
+export const DEFAULT_VOICE_STRINGS = {
+  result: (name, text, ok) => `${ok ? 'RESULT' : 'ERROR'} of ${name}: ${text}. Tell the user in one or two sentences.`,
+  vapiResult: (name, text) => `RESULT of ${name}: ${text}`,
+  working: 'Working on it; the result will arrive in a moment. Tell the user you have started.',
+  approval: (label, summary) => `PERMISSION: ${label}${summary ? ` (${summary})` : ''} is waiting on the screen. Tell the user to approve or deny it there.`,
+  progress: (agent, text) => `PROGRESS of ${agent || 'an agent'}: ${text}. Tell it in one sentence.`,
+  answer: (agent, text) => `ANSWER of ${agent || 'an agent'}: ${text}. Sum it up in two sentences.`,
+  outOfMinutes: 'The voice minutes ran out. Say goodbye in one sentence.',
+  notUnderstood: 'I did not understand. Try "open" and the name of a section.',
+  error: (message) => `There was an error: ${message}`,
+  /** browser provider: turns a message for the model into something to say out loud */
+  spoken: (text) => text.replace(/^(RESULT|PROGRESS|ANSWER|PERMISSION|ERROR)( of [^:]+)?:\s*/, '').replace(/\. Tell the user.*$/, ''),
+  /** browser provider: speech language when the server sends none */
+  language: 'en-US',
+};
+
 /** A short spoken summary of a tool result (the model gets the JSON too, cut to size). */
 export function summarizeResult(name, r) {
-  if (r == null) return 'listo';
+  if (r == null) return 'done';
   if (typeof r === 'string') return r.slice(0, 1200);
   if (r.error) return `error: ${r.error}`;
   const s = JSON.stringify(r);
@@ -36,7 +54,7 @@ export function summarizeResult(name, r) {
 
 /**
  * @param {object} o
- * @param {object} o.ui from @hiveflow/swarm-web createUi (perform)
+ * @param {object} o.ui from @swarmprotocol/web createUi (perform)
  * @param {string} [o.base]
  * @param {{vapi?:any, elevenlabs?:any}} [o.sdk] the SDK classes (new Vapi(key) / Conversation)
  * @param {(state:string, text?:string)=>void} [o.onState] idle|connecting|listening|speaking|thinking|error
@@ -44,9 +62,12 @@ export function summarizeResult(name, r) {
  * @param {number} [o.slowAfterMs=6000] tools slower than this answer "working on it" first
  * @param {(raw:string)=>Promise<boolean>|boolean} [o.command] browser provider: handle a phrase locally
  * @param {string} [o.agentUrl] browser provider: POST {text} here to let an LLM agent answer
+ * @param {Partial<typeof DEFAULT_VOICE_STRINGS>} [o.strings] texts merged over DEFAULT_VOICE_STRINGS
  */
 export function createVoice(o) {
   const base = o.base || '';
+  const txt = { ...DEFAULT_VOICE_STRINGS, ...(o.strings || {}) };
+  const fill = (v, ...a) => (typeof v === 'function' ? v(...a) : String(v));
   const V = { provider: null, session: null, handle: null, speaking: false, speakingAt: 0, queue: [], startedAt: 0, beat: null, config: null, tools: new Map() };
   const state = (s, t) => { try { o.onState?.(s, t); } catch { /* */ } };
   const transcript = (role, text) => { if (text) try { o.onTranscript?.({ role, text }); } catch { /* */ } };
@@ -71,8 +92,8 @@ export function createVoice(o) {
     const first = await Promise.race([p, sleep(slowAfter).then(() => null)]);
     const fmt = (x) => (x.ok ? summarizeResult(name, x.r) : `error (${x.e.code || 'error'}): ${x.e.message}`);
     if (first) return { now: fmt(first), isError: !first.ok };
-    p.then((x) => tell(`${x.ok ? 'RESULTADO' : 'ERROR'} de ${name}: ${fmt(x)}. Díselo al usuario en una o dos frases.`));
-    return { now: 'Trabajando en eso; el resultado llega en un momento. Dile al usuario que ya empezaste.', isError: false };
+    p.then((x) => tell(fill(txt.result, name, fmt(x), x.ok)));
+    return { now: fill(txt.working), isError: false };
   }
 
   // ---------------------------------------------------------------- queued messages to the model
@@ -110,7 +131,7 @@ export function createVoice(o) {
           state('thinking');
           const r = await runForVoice(name, args);
           // Vapi client tools cannot return a value: the result goes back as context
-          tell(`RESULTADO de ${name}: ${r.now}`);
+          tell(fill(txt.vapiResult, name, r.now));
         }
       });
       await vapi.start(cfg.assistant);
@@ -195,7 +216,7 @@ export function createVoice(o) {
       const speak = (text) => new Promise((res) => {
         if (!globalThis.speechSynthesis) return res();
         const u = new SpeechSynthesisUtterance(String(text).slice(0, 600));
-        u.lang = cfg.language || 'es-MX';
+        u.lang = cfg.language || txt.language;
         let done = false;
         const finish = () => { if (done) return; done = true; talking(false); state('listening'); res(); };
         u.onstart = () => { talking(true); state('speaking'); };
@@ -212,12 +233,12 @@ export function createVoice(o) {
         try {
           if (o.command && (await o.command(text, { run, speak }))) return;
           if (o.agentUrl) { const r = await post(base, o.agentUrl, { text }, 'voice'); transcript('assistant', r.text); await speak(r.text); return; }
-          await speak('No entendí. Prueba con "abre" y el nombre de una sección.');
-        } catch (e) { await speak(`Hubo un error: ${e.message}`); }
+          await speak(fill(txt.notUnderstood));
+        } catch (e) { await speak(fill(txt.error, e.message)); }
       };
       if (SR) {
         rec = new SR();
-        rec.lang = cfg.language || 'es-MX';
+        rec.lang = cfg.language || txt.language;
         rec.continuous = true;
         rec.interimResults = false;
         rec.onresult = (e) => { const r = e.results[e.results.length - 1]; if (r.isFinal) heard(r[0].transcript.trim()); };
@@ -226,7 +247,7 @@ export function createVoice(o) {
       }
       state('listening');
       return {
-        inject: (text) => { transcript('assistant', text); speak(text.replace(/^(RESULTADO|AVANCE|RESPUESTA|PERMISO|ERROR) de [^:]+:\s*/, '').replace(/\. Díselo.*$/, '')); },
+        inject: (text) => { transcript('assistant', text); speak(txt.spoken(text)); },
         stop: () => { alive = false; try { rec?.stop(); } catch { /* */ } speechSynthesis?.cancel(); },
         mute: () => {},
         heard, // for tests and typed input
@@ -250,7 +271,7 @@ export function createVoice(o) {
       V.beat = setInterval(async () => {
         try {
           const u = await post(base, '/swarm/voice/usage', { session: V.session, seconds: Math.floor((Date.now() - V.startedAt) / 1000) });
-          if (u.stop) { tell('Se acabaron los minutos de voz. Despídete en una frase.', true); setTimeout(stop, 6000); }
+          if (u.stop) { tell(fill(txt.outOfMinutes), true); setTimeout(stop, 6000); }
         } catch { /* keep talking; the end report will settle it */ }
       }, 15_000);
       if (cfg.maxSeconds) setTimeout(() => { if (V.session === cfg.session) stop(); }, cfg.maxSeconds * 1000);
@@ -277,9 +298,9 @@ export function createVoice(o) {
   /** Server events the voice should hear about (approval cards, agent progress). */
   function onServerEvent(ev) {
     if (!V.handle) return;
-    if (ev.type === 'approval') tell(`PERMISO: ${ev.label}${ev.summary ? ` (${ev.summary})` : ''} espera en la pantalla. Dile al usuario que lo apruebe o lo niegue ahí.`, true);
-    if (ev.type === 'agent-progress') tell(`AVANCE de ${ev.agent || 'un agente'}: ${ev.text}. Cuéntalo en una frase.`);
-    if (ev.type === 'agent-answer') tell(`RESPUESTA de ${ev.agent || 'un agente'}: ${String(ev.text).slice(0, 1500)}. Resúmela en dos frases.`);
+    if (ev.type === 'approval') tell(fill(txt.approval, ev.label, ev.summary), true);
+    if (ev.type === 'agent-progress') tell(fill(txt.progress, ev.agent, ev.text));
+    if (ev.type === 'agent-answer') tell(fill(txt.answer, ev.agent, String(ev.text).slice(0, 1500)));
   }
 
   return {

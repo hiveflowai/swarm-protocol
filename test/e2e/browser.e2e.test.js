@@ -1,12 +1,12 @@
-// End to end in a real browser (Playwright Chromium): Investal v2's page with @hiveflow/swarm-web and
-// @hiveflow/swarm-voice. An agent moves the screen over MCP, the permission card shows up in the
+// End to end in a real browser (Playwright Chromium): Investal v2's page with @swarmprotocol/web and
+// @swarmprotocol/voice. An agent moves the screen over MCP, the permission card shows up in the
 // page and a click answers it, the voice adapters run tools through the same pipeline.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createInvestal, listen } from '../../examples/investal-v2/src/app.js';
 import { fakeFetch, PRICES } from '../../examples/investal-v2/test/fake-market.js';
-import { mockProvider } from '@hiveflow/swarm-llm';
+import { mockProvider } from '@swarmprotocol/llm';
 
 const priceFn = async (s) => ({ symbol: s.toUpperCase(), kind: 'stock', price: PRICES[s.toUpperCase()] ?? 100, info: {} });
 let app; let server; let base; let browser; let page; let agent;
@@ -19,14 +19,14 @@ test.before(async () => {
   server = await listen(app, { port: 0 });
   base = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch();
-  const ctx = await browser.newContext({ locale: 'es-MX' });
+  const ctx = await browser.newContext({ locale: 'en-US' });
   page = await ctx.newPage();
   page.on('pageerror', (e) => console.error('[page]', e.message));
   await page.goto(`${base}/login`);
   await page.fill('[data-swarm="login-email"]', 'ana@example.com');
   await page.click('[data-swarm="login-go"]');
   await page.waitForURL(`${base}/`);
-  await page.waitForSelector('h1:has-text("Hola")');
+  await page.waitForSelector('h1:has-text("Hello")');
   agent = await page.evaluate(async () => (await (await fetch('/api/tokens', { method: 'POST', headers: { 'content-type': 'application/json', 'x-swarm': '1' }, body: JSON.stringify({ name: 'claude' }) })).json()).token);
 });
 test.after(async () => { await browser?.close(); server.closeAllConnections?.(); server.close(); app.close(); });
@@ -35,15 +35,15 @@ test('an agent reads the screen and opens a section (after the person allows ui_
   const pending = mcp('ui_state', { all: true });
   const card = page.locator('.swarm-card');
   await card.waitFor();
-  assert.match(await card.innerText(), /Un agente quiere: Mover tu pantalla/);
+  assert.match(await card.innerText(), /An agent wants to: Control your screen from a connected agent/);
   await card.locator('[data-d="always"]').click();
   const st = text(await pending);
-  assert.equal(st.section, 'inicio');
-  assert.ok(st.controls.some((c) => c.id === 'tab-simulador'), 'controls carry data-swarm ids');
-  const open = await mcp('ui_open', { section: 'simulador' });
+  assert.equal(st.section, 'home');
+  assert.ok(st.controls.some((c) => c.id === 'tab-simulator'), 'controls carry data-swarm ids');
+  const open = await mcp('ui_open', { section: 'simulator' });
   assert.equal(open.isError, false, JSON.stringify(open));
   await page.waitForSelector('[data-swarm="order-send"]');
-  assert.equal(await page.locator('#tabs .active').innerText(), 'Simulador');
+  assert.equal(await page.locator('#tabs .active').innerText(), 'Simulator');
 });
 
 test('the AI fills a form; a delicate button asks first; never-touch controls are refused', async () => {
@@ -53,7 +53,7 @@ test('the AI fills a form; a delicate button asks first; never-touch controls ar
   }
   assert.equal(await page.inputValue('[data-swarm="order-symbol"]'), 'AAPL');
   const click = mcp('ui_click', { control: 'order-send' });
-  const card = page.locator('.swarm-card').filter({ hasText: 'Mandar órdenes al simulador' }).first();
+  const card = page.locator('.swarm-card').filter({ hasText: 'Place orders in the simulator' }).first();
   await card.waitFor();
   await card.locator('[data-d="once"]').click();
   const r = await click;
@@ -83,10 +83,10 @@ test('the activity panel shows what the agent did', async () => {
   assert.ok(items.some((t) => /agent/.test(t)), items.slice(0, 5).join(' | '));
 });
 
-test('browser voice: "abre coach" moves the screen; a blacklisted action is refused to the voice', async () => {
+test('browser voice: "open coach" moves the screen; a blacklisted action is refused to the voice', async () => {
   const r = await page.evaluate(async () => {
     await window.voice.start('browser');
-    await window.voice.handle.heard('abre coach');
+    await window.voice.handle.heard('open coach');
     const refused = await window.voice.run('sim_reset', { confirm: true }).then(() => 'ran', (e) => e.code);
     await window.voice.stop();
     return { refused };
@@ -110,7 +110,7 @@ test('Vapi adapter with a fake SDK: tool-calls run, results go back as add-messa
     const v = createVoice({ ui: window.swarm.ui, sdk: { vapi: FakeVapi }, slowAfterMs: 4000 });
     await v.start('vapi');
     const fake = FakeVapi.last;
-    fake.h.message({ type: 'tool-calls', toolCallList: [{ id: 't1', function: { name: 'ui_open', arguments: '{"section":"mercados"}' } }, { id: 't2', function: { name: 'market_quote', arguments: { symbols: ['AAPL'] } } }] });
+    fake.h.message({ type: 'tool-calls', toolCallList: [{ id: 't1', function: { name: 'ui_open', arguments: '{"section":"markets"}' } }, { id: 't2', function: { name: 'market_quote', arguments: { symbols: ['AAPL'] } } }] });
     await new Promise((r) => setTimeout(r, 1500));
     const toolNames = fake.assistant.model.tools.map((t) => t.function.name);
     await v.stop();
@@ -118,11 +118,11 @@ test('Vapi adapter with a fake SDK: tool-calls run, results go back as add-messa
   });
   assert.equal(out.key, 'pk_test');
   assert.ok(out.toolNames.includes('sim_order') && !out.toolNames.includes('sim_reset') && !out.toolNames.includes('watchlist_clear'), 'blacklisted tools never reach the voice');
-  assert.match(out.firstSystem, /Eres la voz de Investal/);
+  assert.match(out.firstSystem, /You are the voice of Investal/);
   const msgs = out.sent.map((m) => m.message.content).join('\n');
-  assert.match(msgs, /RESULTADO de ui_open/);
-  assert.match(msgs, /RESULTADO de market_quote: .*AAPL/);
-  await page.waitForSelector('#tabs .active:has-text("Mercados")');
+  assert.match(msgs, /RESULT of ui_open/);
+  assert.match(msgs, /RESULT of market_quote: .*AAPL/);
+  await page.waitForSelector('#tabs .active:has-text("Markets")');
 });
 
 test('ElevenLabs adapter with a fake SDK: client tools return values to the agent', async () => {
@@ -138,7 +138,7 @@ test('ElevenLabs adapter with a fake SDK: client tools return values to the agen
       const Conversation = { async startSession(o) { opts = o; o.onConnect?.({ conversationId: 'c1' }); return { sendUserMessage() {}, sendContextualUpdate() {}, endSession: async () => {}, setMicMuted() {} }; } };
       const v = createVoice({ ui: window.swarm.ui, sdk: { elevenlabs: Conversation } });
       await v.start('elevenlabs');
-      const r1 = await opts.clientTools.ui_open({ section: 'aprender' });
+      const r1 = await opts.clientTools.ui_open({ section: 'learn' });
       const r2 = await opts.clientTools.learn_glossary({ q: 'RSI' });
       const hasDelete = 'sim_reset' in opts.clientTools;
       await v.stop();
@@ -146,7 +146,7 @@ test('ElevenLabs adapter with a fake SDK: client tools return values to the agen
     });
     assert.equal(out.token, 'conv_tok');
     assert.match(out.prompt, /Investal/);
-    assert.match(out.r1, /"section":"aprender"/);
+    assert.match(out.r1, /"section":"learn"/);
     assert.match(out.r2, /RSI/);
     assert.equal(out.hasDelete, false);
   } finally { globalThis.fetch = realFetch; }
