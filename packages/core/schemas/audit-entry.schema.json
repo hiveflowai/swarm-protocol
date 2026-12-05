@@ -1,0 +1,21 @@
+{
+  "$id": "https://swarm-protocol.dev/schemas/0.1/audit-entry.schema.json",
+  "title": "Audit entry (hash chained)",
+  "type": "object",
+  "required": ["seq", "at", "tenantId", "actor", "kind", "action", "result", "prev", "hash"],
+  "properties": {
+    "seq": { "type": "integer", "minimum": 1 },
+    "at": { "type": "integer" },
+    "tenantId": { "type": ["string", "null"] },
+    "userId": { "type": ["string", "null"] },
+    "actor": { "type": "string", "enum": ["user", "voice", "agent"] },
+    "agentId": { "type": ["string", "null"] },
+    "via": { "type": ["string", "null"] },
+    "kind": { "type": "string", "enum": ["tool", "ui", "permission", "auth", "voice", "system"] },
+    "action": { "type": "string" },
+    "detail": { "type": "object" },
+    "result": { "type": "string", "enum": ["ok", "error", "denied", "pending"] },
+    "prev": { "type": "string" },
+    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

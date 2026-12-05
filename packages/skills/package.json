@@ -1,0 +1,10 @@
+{
+  "name": "@hiveflow/swarm-skills",
+  "version": "0.1.0",
+  "description": "Swarm Protocol skills: parse, validate, load progressively, import and export Agent Skills (SKILL.md) with swarm.* metadata.",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "dependencies": { "@hiveflow/swarm-core": "0.1.0", "yaml": "2.9.1" },
+  "license": "Apache-2.0"
+}

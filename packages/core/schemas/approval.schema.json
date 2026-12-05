@@ -1,0 +1,19 @@
+{
+  "$id": "https://swarm-protocol.dev/schemas/0.1/approval.schema.json",
+  "title": "Approval request (the permission card)",
+  "type": "object",
+  "required": ["type", "id", "key", "label", "level", "actor", "canAllowAlways", "expiresAt"],
+  "properties": {
+    "type": { "const": "approval" },
+    "id": { "type": "string" },
+    "key": { "type": "string" },
+    "label": { "type": "string" },
+    "level": { "type": "string", "enum": ["write", "sensitive", "critical"] },
+    "summary": { "type": "string", "maxLength": 400 },
+    "actor": { "type": "string", "enum": ["user", "voice", "agent"] },
+    "agentId": { "type": ["string", "null"] },
+    "canAllowAlways": { "type": "boolean" },
+    "voiceCanApprove": { "type": "boolean" },
+    "expiresAt": { "type": "integer" }
+  }
+}

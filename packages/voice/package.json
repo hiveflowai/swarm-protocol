@@ -1,0 +1,12 @@
+{
+  "name": "@hiveflow/swarm-voice",
+  "version": "0.1.0",
+  "description": "Swarm Protocol voice: Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract. The server hands out short-lived credentials, meters minutes against a budget and builds the voice prompt; the browser runs the call and every tool through the app's permissions.",
+  "type": "module",
+  "exports": { ".": "./src/index.js", "./browser": "./src/browser.js" },
+  "files": ["src"],
+  "dependencies": { "@hiveflow/swarm-core": "0.1.0", "@hiveflow/swarm-server": "0.1.0" },
+  "peerDependencies": { "@vapi-ai/web": ">=3.1.0", "@elevenlabs/client": ">=1.39.0" },
+  "peerDependenciesMeta": { "@vapi-ai/web": { "optional": true }, "@elevenlabs/client": { "optional": true } },
+  "license": "Apache-2.0"
+}

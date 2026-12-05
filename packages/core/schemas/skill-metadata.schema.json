@@ -1,0 +1,16 @@
+{
+  "$id": "https://swarm-protocol.dev/schemas/0.1/skill-metadata.schema.json",
+  "title": "Swarm keys inside Agent Skills metadata (string → string)",
+  "type": "object",
+  "properties": {
+    "swarm.kind": { "type": "string", "enum": ["instructions", "brand", "package", "protocol", "app"] },
+    "swarm.visibility": { "type": "string", "enum": ["private", "workspace", "org", "public"] },
+    "swarm.applies-to": { "type": "string", "pattern": "^(all|[a-z-]+(,[a-z-]+)*)$" },
+    "swarm.version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+].*)?$" },
+    "swarm.protocol": { "type": "string", "pattern": "^0\\.[0-9]+$" },
+    "swarm.always-loaded": { "type": "string", "enum": ["true", "false"] },
+    "swarm.brand-file": { "type": "string" },
+    "swarm.generated": { "type": "string" }
+  },
+  "additionalProperties": { "type": "string" }
+}

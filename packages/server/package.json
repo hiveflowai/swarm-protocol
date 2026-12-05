@@ -1,0 +1,18 @@
+{
+  "name": "@hiveflow/swarm-server",
+  "version": "0.1.0",
+  "description": "Swarm Protocol server: one tool pipeline for MCP, REST and voice, with permissions, audit, UI control of the user's open screen, skills and OAuth 2.1.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./oauth": "./src/oauth.js",
+    "./http": "./src/http.js"
+  },
+  "files": ["src"],
+  "dependencies": {
+    "@hiveflow/swarm-core": "0.1.0",
+    "@hiveflow/swarm-permissions": "0.1.0",
+    "@hiveflow/swarm-skills": "0.1.0"
+  },
+  "license": "Apache-2.0"
+}

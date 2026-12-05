@@ -1,0 +1,10 @@
+{
+  "name": "@hiveflow/swarm-conformance",
+  "version": "0.1.0",
+  "description": "The Swarm Protocol functional checklist and a runner that checks a live app against it and writes a report.",
+  "type": "module",
+  "exports": { ".": "./src/index.js", "./checklist.json": "./checklist.json" },
+  "files": ["src", "checklist.json"],
+  "dependencies": { "@hiveflow/swarm-core": "0.1.0" },
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,46 @@
+{
+  "$id": "https://swarm-protocol.dev/schemas/0.1/app-manifest.schema.json",
+  "title": "Swarm app manifest",
+  "description": "What an app tells hubs, agents and voices about itself. Served by the MCP tool app_manifest and at /.well-known/swarm-app.json.",
+  "type": "object",
+  "required": ["protocol", "name", "version", "mcp", "ui", "consent"],
+  "properties": {
+    "protocol": { "type": "string", "pattern": "^swarm/0\\.[0-9]+$" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string" },
+    "description": { "type": "string", "maxLength": 1000 },
+    "url": { "type": "string" },
+    "embedUrl": { "type": "string" },
+    "mcp": { "type": "object", "required": ["url"], "properties": { "url": { "type": "string" }, "auth": { "type": "array", "items": { "type": "string", "enum": ["bearer", "oauth2"] } } } },
+    "api": { "type": "object", "properties": { "openapi": { "type": "string" }, "base": { "type": "string" } } },
+    "ui": {
+      "type": "object",
+      "required": ["transport", "verbs"],
+      "properties": {
+        "transport": { "type": "array", "items": { "type": "string", "enum": ["server", "embed", "local"] }, "minItems": 1 },
+        "verbs": { "type": "array", "items": { "type": "string", "enum": ["state", "open", "set", "click", "scroll", "highlight", "notify"] } },
+        "ops": { "type": "array", "items": { "type": "string" } },
+        "sections": { "type": "array", "items": { "type": "object", "required": ["id", "label"], "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "description": { "type": "string" }, "params": { "type": "object" } } } }
+      }
+    },
+    "consent": {
+      "type": "object",
+      "required": ["levels"],
+      "properties": {
+        "levels": { "type": "boolean" },
+        "approver": { "type": "string" },
+        "voiceBlacklist": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "hint": { "type": "string", "maxLength": 2000 },
+        "language": { "type": "string" },
+        "providers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "skill": { "type": "object", "properties": { "name": { "type": "string" }, "url": { "type": "string" } } },
+    "brain": { "type": "boolean" }
+  }
+}

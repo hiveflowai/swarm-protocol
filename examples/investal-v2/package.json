@@ -1,0 +1,18 @@
+{
+  "name": "investal-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Investal rebuilt on Swarm Protocol: v1's trading domain, with MCP, REST, permissions, audit, screen control, voice, brain, OAuth and the app skill from the framework.",
+  "type": "module",
+  "scripts": { "start": "node --disable-warning=ExperimentalWarning bin/investal-v2.js", "vendor": "node scripts/vendor.js" },
+  "dependencies": {
+    "@hiveflow/swarm-core": "0.1.0",
+    "@hiveflow/swarm-server": "0.1.0",
+    "@hiveflow/swarm-permissions": "0.1.0",
+    "@hiveflow/swarm-skills": "0.1.0",
+    "@hiveflow/swarm-brain": "0.1.0",
+    "@hiveflow/swarm-voice": "0.1.0",
+    "@hiveflow/swarm-llm": "0.1.0",
+    "@hiveflow/swarm-web": "0.1.0"
+  }
+}

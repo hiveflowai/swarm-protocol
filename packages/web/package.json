@@ -1,0 +1,9 @@
+{
+  "name": "@hiveflow/swarm-web",
+  "version": "0.1.0",
+  "description": "Swarm Protocol for the browser: the control inventory, UI verbs with ack, the permission card, the screen connection and the embed transport. No build step, no dependencies.",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "license": "Apache-2.0"
+}

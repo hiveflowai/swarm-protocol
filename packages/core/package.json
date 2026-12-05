@@ -1,0 +1,12 @@
+{
+  "name": "@hiveflow/swarm-core",
+  "version": "0.1.0",
+  "description": "Swarm Protocol core: shared vocabulary, JSON Schema validation, tool definitions, errors and the event hub.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./schemas/*": "./schemas/*"
+  },
+  "files": ["src", "schemas"],
+  "license": "Apache-2.0"
+}

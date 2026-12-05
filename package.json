@@ -1,0 +1,33 @@
+{
+  "name": "swarm-protocol",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Swarm Protocol: apps that voice, agents and people operate with the same permissions and the same knowledge. Spec as skills, SDK and conformance tests.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=60000 'packages/*/test/*.test.js' 'test/*.test.js' 'examples/*/test/*.test.js'",
+    "test:unit": "node --disable-warning=ExperimentalWarning --test 'packages/*/test/*.test.js'",
+    "test:integration": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=60000 'test/*.test.js' 'examples/*/test/*.test.js'",
+    "test:e2e": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=60000 'test/e2e/*.test.js'",
+    "test:live": "SWARM_LIVE=1 node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=240000 'test/live/*.test.js'",
+    "test:all": "npm test && npm run test:e2e",
+    "validate:skills": "node packages/build/bin/swarm.js validate skills",
+    "vendor": "node examples/investal-v2/scripts/vendor.js",
+    "investal-v2": "node --disable-warning=ExperimentalWarning examples/investal-v2/bin/investal-v2.js"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@elevenlabs/client": "^1.39.1",
+    "@vapi-ai/web": "^3.1.1",
+    "esbuild": "^0.28.2",
+    "openai": "^7.69.0",
+    "playwright": "1.65.2"
+  }
+}

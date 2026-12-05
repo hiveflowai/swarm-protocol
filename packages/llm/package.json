@@ -1,0 +1,12 @@
+{
+  "name": "@hiveflow/swarm-llm",
+  "version": "0.1.0",
+  "description": "Swarm Protocol LLM layer: Claude, GPT, the Claude CLI or a mock behind one interface, and a provider-neutral agent loop where every tool call passes the app's permissions.",
+  "type": "module",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "dependencies": { "@hiveflow/swarm-core": "0.1.0" },
+  "peerDependencies": { "@anthropic-ai/sdk": ">=1.17.0", "openai": ">=7.0.0" },
+  "peerDependenciesMeta": { "@anthropic-ai/sdk": { "optional": true }, "openai": { "optional": true } },
+  "license": "Apache-2.0"
+}

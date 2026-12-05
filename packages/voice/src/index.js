@@ -1,0 +1,185 @@
+// Voice on the server: which providers this app offers, short-lived credentials for the browser,
+// the voice prompt, the tools in each provider's format, and minutes metered against a budget.
+//
+//   createSwarmApp({ …, plugins: [voicePlugin({ providers: { vapi: { publicKey }, openai: { apiKey } } })] })
+import { SwarmError, VOICE_BLACKLIST, randomId } from '@hiveflow/swarm-core';
+import { send, readBody } from '@hiveflow/swarm-server/http';
+
+export const VOICE_PROVIDERS = {
+  vapi: { label: 'Vapi', needs: ['publicKey'], toolResults: 'context', notes: 'client tools cannot return a value; results go back as a system message' },
+  elevenlabs: { label: 'ElevenLabs Agents', needs: ['apiKey', 'agentId'], toolResults: 'return', notes: 'client tools must also exist on the agent (same names, "wait for response" ticked)' },
+  openai: { label: 'OpenAI Realtime', needs: ['apiKey'], toolResults: 'return', notes: 'WebRTC with an ephemeral client secret; real call/result loop' },
+  browser: { label: 'Navegador (gratis)', needs: [], toolResults: 'speak', notes: 'Web Speech API: recognition + speechSynthesis; commands only, no LLM unless agentUrl is set' },
+};
+
+/** Tools in each provider's format. `tools` are swarm tools (defineTool). */
+export function toolsFor(provider, tools) {
+  const list = tools.map((t) => ({ name: t.name, description: String(t.description).slice(0, 900), parameters: t.input }));
+  if (provider === 'vapi') return list.map((t) => ({ type: 'function', async: true, function: t }));
+  if (provider === 'openai') return list.map((t) => ({ type: 'function', ...t }));
+  if (provider === 'elevenlabs') return list.map((t) => ({ type: 'client', name: t.name, description: t.description, parameters: t.parameters, expects_response: true }));
+  return list;
+}
+
+/** The voice prompt: who it is, the app, the rules (never-by-voice, permission card, message protocol). */
+export function voicePrompt({ appName, manifest = {}, user = {}, language = 'es', extra = '', blacklist = VOICE_BLACKLIST } = {}) {
+  const sections = (manifest.ui?.sections || []).map((s) => `${s.id} (${s.label})`).join(', ');
+  const es = language.startsWith('es');
+  if (!es) {
+    return `You are the voice of ${appName}. Speak briefly and naturally, one or two sentences.${user.name ? ` The user is ${user.name}.` : ''}
+You move the user's screen with ui_* tools (ui_open, ui_state, ui_set, ui_click, ui_highlight) and change data with the app's tools.${sections ? ` Sections: ${sections}.` : ''}
+Never by voice: ${blacklist.join(', ')}. If asked, say it must be done on screen. Delicate actions show a permission card: say "I'm asking for permission on your screen" and wait.
+Messages may arrive while you speak: RESULT (a tool finished), PROGRESS (an agent is working), ANSWER (an agent replied), PERMISSION (a card is waiting). Finish your sentence, then tell them in order.${extra ? `\n${extra}` : ''}`;
+  }
+  return `Eres la voz de ${appName}. Habla breve y natural, una o dos frases.${user.name ? ` El usuario se llama ${user.name}.` : ''}
+Mueves la pantalla del usuario con las herramientas ui_* (ui_open, ui_state, ui_set, ui_click, ui_highlight) y cambias datos con las herramientas de la app.${sections ? ` Secciones: ${sections}.` : ''}
+Nunca por voz: ${blacklist.map((b) => ({ delete: 'borrar', credentials: 'llaves y contraseñas', billing: 'pagos y facturación' }[b] || b)).join(', ')}. Si te lo piden, di que eso se hace en la pantalla. Lo delicado muestra una tarjeta de permiso: di "te pido permiso en la pantalla" y espera.
+Pueden llegarte mensajes mientras hablas: RESULTADO (terminó una herramienta), AVANCE (un agente trabaja), RESPUESTA (un agente contestó), PERMISO (hay una tarjeta esperando). Termina tu frase y cuéntalos en orden.${extra ? `\n${extra}` : ''}`;
+}
+
+/** Minutes and credits per tenant. Swap `store` for a database in production. */
+export class VoiceMeter {
+  constructor({ creditsPerMinute = 0.15, budget = () => Infinity, store = new Map() } = {}) {
+    this.rate = creditsPerMinute; this.budget = budget; this.store = store; this.sessions = new Map();
+  }
+  used(tenantId) { return this.store.get(tenantId ?? '-') || { seconds: 0, credits: 0 }; }
+  remaining(ctx) { return Math.max(0, this.budget(ctx) - this.used(ctx.tenantId).credits); }
+  start(ctx, provider) {
+    if (this.remaining(ctx) < this.rate) throw new SwarmError(402, 'voice_budget', 'no voice minutes left this period');
+    const id = randomId('vs_');
+    this.sessions.set(id, { id, ctx, provider, startedAt: Date.now(), seconds: 0 });
+    return { id, maxSeconds: Math.floor((this.remaining(ctx) / this.rate) * 60) };
+  }
+  /** The browser reports elapsed seconds (heartbeat or end). Only grows; billed in whole seconds. */
+  tick(ctx, id, seconds, { end = false } = {}) {
+    const s = this.sessions.get(id);
+    if (!s || s.ctx.userId !== ctx.userId || s.ctx.tenantId !== ctx.tenantId) throw new SwarmError(404, 'no_session', 'no such voice session');
+    const cap = Math.ceil((Date.now() - s.startedAt) / 1000) + 5; // cannot report more than wall-clock time
+    const next = Math.min(Math.max(s.seconds, Math.floor(Number(seconds) || 0)), cap);
+    const delta = next - s.seconds;
+    s.seconds = next;
+    const u = this.used(ctx.tenantId);
+    const credits = Math.round((delta / 60) * this.rate * 1e6) / 1e6;
+    this.store.set(ctx.tenantId ?? '-', { seconds: u.seconds + delta, credits: Math.round((u.credits + credits) * 1e6) / 1e6 });
+    if (end) this.sessions.delete(id);
+    const left = this.remaining(ctx);
+    return { seconds: s.seconds, credits, remaining: left, stop: left <= 0 };
+  }
+}
+
+/**
+ * The plugin. Providers are configured on the server; the browser only gets what it needs to start.
+ * @param {object} o
+ * @param {{vapi?:{publicKey, assistant?}, elevenlabs?:{apiKey, agentId, connection?}, openai?:{apiKey, model?, voice?}, browser?:{}|false}} o.providers
+ * @param {string} [o.default] provider id
+ * @param {(ctx)=>boolean} [o.enabled] admin switch per tenant (console toggle)
+ * @param {VoiceMeter} [o.meter]
+ * @param {(ctx, app)=>string} [o.extraPrompt]
+ * @param {string[]} [o.skipTools] tools the voice never sees
+ * @param {typeof fetch} [o.fetch]
+ */
+export function voicePlugin(o = {}) {
+  const providers = { browser: {}, ...o.providers };
+  if (o.providers?.browser === false) delete providers.browser;
+  const meter = o.meter || new VoiceMeter();
+  const doFetch = o.fetch || ((...a) => fetch(...a));
+  const skip = new Set(['approval_decide', 'permission_set', 'approvals_pending', 'audit_log', ...(o.skipTools || [])]);
+  const configured = () => Object.keys(providers).filter((id) => VOICE_PROVIDERS[id] && VOICE_PROVIDERS[id].needs.every((k) => providers[id][k]));
+  const voiceTools = (app) => [...app.tools.values()].filter((t) => !skip.has(t.name) && !t.tags.some((x) => app.permissions.voiceBlacklist.has(x)));
+
+  async function mint(id, ctx, app, session) {
+    const p = providers[id];
+    const lang = o.language || 'es';
+    const system = voicePrompt({ appName: app.info.name, manifest: app.manifest(app.publicUrl || ''), user: ctx, language: lang, extra: o.extraPrompt?.(ctx, app) || '' });
+    const tools = voiceTools(app);
+    if (id === 'browser') return { provider: 'browser', language: lang };
+    if (id === 'vapi') {
+      return {
+        provider: 'vapi', publicKey: p.publicKey,
+        assistant: {
+          model: { provider: 'openai', model: 'gpt-4.1-mini', ...(p.assistant?.model || {}), messages: [{ role: 'system', content: system }], tools: toolsFor('vapi', tools) },
+          voice: p.assistant?.voice || { provider: 'vapi', voiceId: 'Elliot' },
+          transcriber: p.assistant?.transcriber || { provider: 'deepgram', model: 'nova-3', language: lang.slice(0, 2), endpointing: 200 },
+          firstMessage: p.assistant?.firstMessage ?? (lang.startsWith('es') ? '¿En qué te ayudo?' : 'How can I help?'),
+          clientMessages: ['transcript', 'tool-calls', 'speech-update', 'status-update'],
+          maxDurationSeconds: Math.min(1800, session.maxSeconds),
+          metadata: { swarmSession: session.id },
+        },
+      };
+    }
+    if (id === 'elevenlabs') {
+      const conn = p.connection || 'webrtc';
+      const url = conn === 'webrtc'
+        ? `https://api.elevenlabs.io/v1/convai/conversation/token?agent_id=${encodeURIComponent(p.agentId)}`
+        : `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(p.agentId)}`;
+      const r = await doFetch(url, { headers: { 'xi-api-key': p.apiKey } });
+      if (!r.ok) throw new SwarmError(502, 'voice_provider', `ElevenLabs refused the session (HTTP ${r.status})`);
+      const j = await r.json();
+      return {
+        provider: 'elevenlabs', connectionType: conn,
+        ...(conn === 'webrtc' ? { conversationToken: j.token } : { signedUrl: j.signed_url }),
+        overrides: p.overrides === false ? undefined : { agent: { prompt: { prompt: system }, language: lang.slice(0, 2) } },
+        toolNames: tools.map((t) => t.name),
+        maxSeconds: session.maxSeconds,
+      };
+    }
+    if (id === 'openai') {
+      const model = p.model || 'gpt-realtime-2.1';
+      const r = await doFetch('https://api.openai.com/v1/realtime/client_secrets', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${p.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expires_after: { anchor: 'created_at', seconds: 600 },
+          session: { type: 'realtime', model, instructions: system, audio: { output: { voice: p.voice || 'marin' }, input: { transcription: { model: 'gpt-transcribe' } } }, tools: toolsFor('openai', tools), tool_choice: 'auto' },
+        }),
+      });
+      if (!r.ok) throw new SwarmError(502, 'voice_provider', `OpenAI refused the session (HTTP ${r.status})`);
+      const j = await r.json();
+      return { provider: 'openai', clientSecret: j.value, expiresAt: j.expires_at, model, callsUrl: 'https://api.openai.com/v1/realtime/calls', maxSeconds: session.maxSeconds };
+    }
+    throw new SwarmError(400, 'unknown_provider', `unknown voice provider ${id}`);
+  }
+
+  return {
+    name: 'voice',
+    meter,
+    manifest: (m) => ({ ...m, voice: { ...(m.voice || {}), providers: configured(), default: o.default && configured().includes(o.default) ? o.default : configured()[0] } }),
+    routes: async (req, res, url, app) => {
+      
+      if (!url.pathname.startsWith('/swarm/voice')) return false;
+      const ctx = await app.authenticate(req);
+      if (!ctx) return send(res, 401, { error: 'sign in first', code: 'unauthenticated' });
+      if (ctx.via !== 'session') return send(res, 403, { error: 'voice starts from the app screen', code: 'session_only' });
+      if (o.enabled && !o.enabled(ctx)) return send(res, 403, { error: 'voice is turned off for this organization', code: 'voice_disabled' });
+      const p = url.pathname;
+      if (req.method === 'GET' && p === '/swarm/voice/config') {
+        const list = configured();
+        return send(res, 200, {
+          providers: list.map((id) => ({ id, label: VOICE_PROVIDERS[id].label, toolResults: VOICE_PROVIDERS[id].toolResults })),
+          default: o.default && list.includes(o.default) ? o.default : list[0] || null,
+          language: o.language || 'es',
+          remainingCredits: meter.remaining(ctx), creditsPerMinute: meter.rate,
+          tools: voiceTools(app).map((t) => ({ name: t.name, instant: t.instant, level: t.level })),
+        });
+      }
+      if (req.method === 'POST' && p === '/swarm/voice/session') {
+        const b = await readBody(req, 4e3);
+        const id = String(b.provider || o.default || configured()[0] || '');
+        if (!configured().includes(id)) return send(res, 400, { error: `voice provider "${id}" is not configured here`, code: 'unknown_provider' });
+        const session = meter.start(ctx, id);
+        try {
+          const cfg = await mint(id, ctx, app, session);
+          await app.audit.log({ ...ctx, actor: 'user' }, { kind: 'voice', action: 'voice_start', detail: { provider: id, session: session.id } });
+          return send(res, 200, { session: session.id, maxSeconds: session.maxSeconds, ...cfg });
+        } catch (e) { meter.tick(ctx, session.id, 0, { end: true }); throw e; }
+      }
+      if (req.method === 'POST' && p === '/swarm/voice/usage') {
+        const b = await readBody(req, 4e3);
+        const r = meter.tick(ctx, String(b.session || ''), b.seconds, { end: !!b.end });
+        if (b.end) await app.audit.log({ ...ctx, actor: 'user' }, { kind: 'voice', action: 'voice_end', detail: { session: b.session, seconds: r.seconds } });
+        return send(res, 200, r);
+      }
+      return send(res, 404, { error: 'not found', code: 'not_found' });
+    },
+  };
+}

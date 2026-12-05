@@ -1,0 +1,9 @@
+{
+  "$id": "https://swarm-protocol.dev/schemas/0.1/ui-result.schema.json",
+  "title": "UI result (screen → server, the ack)",
+  "type": "object",
+  "anyOf": [
+    { "required": ["ok"], "properties": { "ok": { "const": true } } },
+    { "required": ["error"], "properties": { "error": { "type": "string" }, "code": { "type": "string" } } }
+  ]
+}

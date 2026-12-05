@@ -1,0 +1,11 @@
+node_modules/
+*.db
+*.db-*
+.env
+.env.*
+coverage/
+test-results/
+/tmp/
+.DS_Store
+examples/*/data/
+examples/*/web/vendor/

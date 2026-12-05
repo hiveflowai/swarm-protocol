@@ -1,0 +1,56 @@
+---
+name: swarm-voice
+description: Voice in Swarm Protocol — pick Vapi, ElevenLabs, OpenAI Realtime or the free browser voice with one setting; the server mints short-lived credentials and meters minutes, the browser runs the call and every tool through the app's permissions. Use it when adding voice to an app, choosing a provider, or writing the voice's behaviour.
+license: Apache-2.0
+metadata:
+  swarm.kind: protocol
+  swarm.version: "0.1.0"
+  swarm.protocol: "0.1"
+  swarm.applies-to: all
+---
+
+# Voice
+
+## Choose a provider
+
+| Provider | Needs (server) | Tool results | Notes |
+|---|---|---|---|
+| `vapi` | public key | sent back as context | Client tools cannot return values; results are injected as a system message |
+| `elevenlabs` | API key + agent id | returned to the agent | Tools must also exist on the agent with the same names and "wait for response" |
+| `openai` | API key | returned (`function_call_output`) | WebRTC, model `gpt-realtime-2.1`, ephemeral client secret |
+| `browser` | nothing | spoken | Web Speech API; local commands, or an LLM agent at `agentUrl` |
+
+```js
+import { voicePlugin, VoiceMeter } from '@hiveflow/swarm-voice';
+createSwarmApp({ …, plugins: [voicePlugin({
+  providers: { vapi: { publicKey }, openai: { apiKey: process.env.OPENAI_API_KEY } },
+  default: 'vapi',
+  meter: new VoiceMeter({ creditsPerMinute: 0.15, budget: (ctx) => plan(ctx).voiceCredits }),
+  enabled: (ctx) => org(ctx).voiceOn,          // admin console switch
+})] });
+```
+
+Keys stay on the server. `POST /swarm/voice/session` returns only what the browser needs (a public key, a conversation token, an ephemeral secret).
+
+## In the page
+
+```js
+import { createVoice } from '@hiveflow/swarm-voice/browser';
+import Vapi from '@vapi-ai/web';
+import { Conversation } from '@elevenlabs/client';
+const voice = createVoice({ ui: swarm.ui, sdk: { vapi: Vapi, elevenlabs: Conversation }, onState: show });
+await voice.start('vapi');      // or 'elevenlabs', 'openai', 'browser'
+```
+
+`ui_*` verbs run directly on the page (instant). Other tools go to `/api/tools/<name>` as actor `voice`, so permissions and never-by-voice apply. Tools slower than 6 s answer "working on it" and report a RESULTADO later.
+
+## How the voice behaves
+
+- Short: one or two sentences.
+- Never by voice: delete, credentials, billing. It says it must be done on screen.
+- A delicate action shows a card: "te pido permiso en la pantalla", then waits.
+- Messages arrive while it talks: **RESULTADO** (a tool finished), **AVANCE** (an agent is working), **RESPUESTA** (an agent replied), **PERMISO** (a card is waiting). They are queued while the voice speaks and told in order after the sentence ends.
+
+## Minutes
+
+The browser reports elapsed seconds every 15 s and at the end; the server never accepts more than wall-clock time. When the budget runs out the voice says goodbye and stops. Starting a session with no budget is `402 voice_budget`. Sessions start only from the app screen (session auth), never from a token.
