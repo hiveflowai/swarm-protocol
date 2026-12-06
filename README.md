@@ -33,7 +33,7 @@ Swarm Protocol is a small, open specification plus a reference SDK that answers 
 
 | | |
 |---|---|
-| 🔌 **MCP + REST from one definition** | Define a tool once; it is served over MCP (Streamable HTTP), REST and OpenAPI. |
+| 🔌 **MCP + REST from one definition** | Define a tool once; it is served over MCP (Streamable HTTP), REST and OpenAPI — and, optionally, to in-browser agents through [WebMCP](https://github.com/webmachinelearning/webmcp). |
 | ✋ **Permissions the person controls** | Four risk levels (`free`, `write`, `sensitive`, `critical`). *Allow once / always / deny*, per user and organization. Agents can never approve. Critical actions need a click. |
 | 🖥️ **The open screen as an interface** | Agents read and drive the page through seven UI verbs (`state`, `open`, `set`, `click`, `scroll`, `highlight`, `notify`), with acknowledgements. Controls the AI must never touch are marked in HTML. |
 | 🎙️ **Voice, any provider** | Vapi, ElevenLabs, OpenAI Realtime or the browser's own speech, behind one contract. Credentials are minted server-side. Deleting, credentials and billing are never allowed by voice. Minutes are metered. |

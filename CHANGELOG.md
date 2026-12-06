@@ -12,5 +12,6 @@ First preview.
 - OAuth 2.1 with dynamic client registration and PKCE.
 - Specification as Agent Skills; 30-item conformance checklist and runner.
 - `swarm skills install` ships the protocol skills inside `@swarmprotocol/build` and keeps them up to date in a project.
+- Optional WebMCP bridge in `@swarmprotocol/web` (`webmcp: 'auto' | 'on' | 'off'`): tools registered in `document.modelContext`, every call still through Swarm's permissions.
 - Release pipeline with changesets; all packages share one version.
 - Example: Investal v2.

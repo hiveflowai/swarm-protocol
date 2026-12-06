@@ -280,6 +280,7 @@ export function createInvestal(o = {}) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const MODULES = {
   '/m/swarm-web.js': path.join(ROOT, 'packages/web/src/index.js'),
+  '/m/webmcp.js': path.join(ROOT, 'packages/web/src/webmcp.js'), // imported by swarm-web.js
   '/m/swarm-voice.js': path.join(ROOT, 'packages/voice/src/browser.js'),
   '/m/ind-math.js': path.join(HERE, 'domain/ind-math.js'),
 };

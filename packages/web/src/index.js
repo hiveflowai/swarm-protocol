@@ -33,13 +33,17 @@ export function mergeStrings(strings = {}) {
   return out;
 }
 
+export { exposeWebMcp, webMcpContext, WEBMCP_HIDDEN, webMcpAnnotations } from './webmcp.js';
+import { exposeWebMcp } from './webmcp.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** fetch with the same-origin marker the server's CSRF check expects. */
-export async function api(method, path, body, { actor, base = '', headers = {} } = {}) {
+export async function api(method, path, body, { actor, base = '', headers = {}, signal } = {}) {
   const r = await fetch(base + path, {
     method,
+    signal,
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json', 'x-swarm': '1', ...(actor ? { 'swarm-actor': actor } : {}), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -356,7 +360,8 @@ export function embedClient(iframe, origin, { timeoutMs = 15_000 } = {}) {
 
 /**
  * Wires a page: connects the screen, runs UI verbs from the server and acks them, shows permission
- * cards and toasts. Pass `strings` to localize the card texts. Returns { ui, consent, connection } — the voice uses ui.perform for instant verbs.
+ * cards and toasts. Pass `strings` to localize the card texts. `webmcp`: 'auto' (default) | 'on' | 'off' |
+ * { mode, include, exclude, exposedTo } — see exposeWebMcp(). Returns { ui, consent, connection } — the voice uses ui.perform for instant verbs.
  */
 export function startSwarmPage(o = {}) {
   injectStyle();
@@ -376,7 +381,10 @@ export function startSwarmPage(o = {}) {
     },
   });
   if (o.embed) listenEmbed(ui, o.embed);
-  return { ui, consent, connection, api: (m, p, b, opt) => api(m, p, b, { base: o.base, ...opt }), toast };
+  // WebMCP is optional: 'auto' (default) registers the tools when the browser supports it, 'off' never does.
+  const webmcp = exposeWebMcp({ base: o.base, ui, ...(typeof o.webmcp === 'object' ? o.webmcp : { mode: o.webmcp ?? 'auto' }) })
+    .catch((e) => { console.warn('[swarm] WebMCP', e); return { registered: [], reason: 'error', error: e }; });
+  return { ui, consent, connection, webmcp, api: (m, p, b, opt) => api(m, p, b, { base: o.base, ...opt }), toast };
 }
 
 let styled = false;
