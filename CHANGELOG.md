@@ -11,4 +11,6 @@ First preview.
 - Voice providers: Vapi, ElevenLabs, OpenAI Realtime, browser speech. LLM providers: Anthropic, OpenAI, Claude CLI, mock.
 - OAuth 2.1 with dynamic client registration and PKCE.
 - Specification as Agent Skills; 30-item conformance checklist and runner.
+- `swarm skills install` ships the protocol skills inside `@swarmprotocol/build` and keeps them up to date in a project.
+- Release pipeline with changesets; all packages share one version.
 - Example: Investal v2.

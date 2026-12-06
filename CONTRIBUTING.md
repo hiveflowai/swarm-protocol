@@ -23,8 +23,16 @@ Requires Node 22.13 or newer (the SQLite store uses `node:sqlite`).
 ## Pull requests
 
 1. Branch from `develop`.
-2. `npm test`, `npm run test:e2e` and `npm run validate:skills` must pass.
+2. `npm test`, `npm run test:e2e`, `npm run test:pack` and `npm run validate:skills` must pass.
 3. Describe the behavior change and link the affected skill or checklist item.
+
+## Changesets and releases
+
+If your pull request changes a published package, run `npx changeset` and commit the file it creates (see [.changeset/README.md](.changeset/README.md)).
+
+Releases are automatic: on `main`, the release workflow opens a "Version packages" pull request that bumps versions and writes the changelogs; merging it publishes every `@swarmprotocol/*` package to npm. Publishing is locked until the repository variable `RELEASE_ENABLED` is `true`, and needs the `NPM_TOKEN` secret.
+
+Before a release, `npm run test:pack` packs every package as npm would, installs the tarballs into a blank project and uses them from there.
 
 ## Commit messages
 

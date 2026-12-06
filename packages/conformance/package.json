@@ -2,9 +2,36 @@
   "name": "@swarmprotocol/conformance",
   "version": "0.1.0",
   "description": "The Swarm Protocol functional checklist and a runner that checks a live app against it and writes a report.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/conformance#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/conformance"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
-  "exports": { ".": "./src/index.js", "./checklist.json": "./checklist.json" },
-  "files": ["src", "checklist.json"],
-  "dependencies": { "@swarmprotocol/core": "0.1.0" },
-  "license": "Apache-2.0"
+  "exports": {
+    ".": "./src/index.js",
+    "./checklist.json": "./checklist.json"
+  },
+  "files": [
+    "src",
+    "checklist.json"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.1.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

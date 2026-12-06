@@ -1,8 +1,8 @@
 {
   "app": "Investal",
-  "base": "http://127.0.0.1:61941",
+  "base": "http://127.0.0.1:50953",
   "protocol": "swarm/0.1",
-  "at": "2026-12-05T19:20:15.827Z",
+  "at": "2026-12-06T04:29:20.098Z",
   "verdict": "conformant",
   "summary": {
     "pass": 27,

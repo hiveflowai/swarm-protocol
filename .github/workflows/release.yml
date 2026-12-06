@@ -1,0 +1,37 @@
+name: Release
+# Publishes @swarmprotocol/* to npm from main.
+# Safety lock: nothing is published until the repository variable RELEASE_ENABLED is "true".
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: release-${{ github.ref }}
+permissions:
+  contents: write        # version commits and tags
+  pull-requests: write   # the "Version packages" pull request
+  id-token: write        # npm provenance / trusted publishing
+jobs:
+  release:
+    if: vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run vendor
+      - uses: changesets/action@v1
+        with:
+          version: npm run version-packages
+          publish: npm run release
+          title: Version packages
+          commit: Version packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # npm provenance needs a public repository
+          NPM_CONFIG_PROVENANCE: ${{ github.event.repository.private == false }}

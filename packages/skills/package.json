@@ -2,9 +2,35 @@
   "name": "@swarmprotocol/skills",
   "version": "0.1.0",
   "description": "Swarm Protocol skills: parse, validate, load progressively, import and export Agent Skills (SKILL.md) with swarm.* metadata.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/skills#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/skills"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
-  "exports": { ".": "./src/index.js" },
-  "files": ["src"],
-  "dependencies": { "@swarmprotocol/core": "0.1.0", "yaml": "2.9.1" },
-  "license": "Apache-2.0"
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.1.0",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

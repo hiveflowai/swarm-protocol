@@ -2,11 +2,46 @@
   "name": "@swarmprotocol/llm",
   "version": "0.1.0",
   "description": "Swarm Protocol LLM layer: Claude, GPT, the Claude CLI or a mock behind one interface, and a provider-neutral agent loop where every tool call passes the app's permissions.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/llm#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/llm"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
-  "exports": { ".": "./src/index.js" },
-  "files": ["src"],
-  "dependencies": { "@swarmprotocol/core": "0.1.0" },
-  "peerDependencies": { "@anthropic-ai/sdk": ">=1.17.0", "openai": ">=7.0.0" },
-  "peerDependenciesMeta": { "@anthropic-ai/sdk": { "optional": true }, "openai": { "optional": true } },
-  "license": "Apache-2.0"
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "@anthropic-ai/sdk": ">=1.17.0",
+    "openai": ">=7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@anthropic-ai/sdk": {
+      "optional": true
+    },
+    "openai": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

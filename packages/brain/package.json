@@ -2,9 +2,35 @@
   "name": "@swarmprotocol/brain",
   "version": "0.1.0",
   "description": "Swarm Protocol brain: one markdown brain per organization with private notes per person, frontmatter, [[wikilinks]], backlinks, search and brain_* tools that respect visibility and permissions.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/brain#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/brain"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
-  "exports": { ".": "./src/index.js" },
-  "files": ["src"],
-  "dependencies": { "@swarmprotocol/core": "0.1.0", "yaml": "2.9.1" },
-  "license": "Apache-2.0"
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.1.0",
+    "yaml": "2.9.1"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

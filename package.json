@@ -17,13 +17,18 @@
     "test:integration": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=60000 'test/*.test.js' 'examples/*/test/*.test.js'",
     "test:e2e": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=60000 'test/e2e/*.test.js'",
     "test:live": "SWARM_LIVE=1 node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=240000 'test/live/*.test.js'",
-    "test:all": "npm test && npm run test:e2e",
+    "test:all": "npm test && npm run test:e2e && npm run test:pack",
     "validate:skills": "node packages/build/bin/swarm.js validate skills",
     "vendor": "node examples/investal-v2/scripts/vendor.js",
-    "investal-v2": "node --disable-warning=ExperimentalWarning examples/investal-v2/bin/investal-v2.js"
+    "investal-v2": "node --disable-warning=ExperimentalWarning examples/investal-v2/bin/investal-v2.js",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund",
+    "release": "npm test && changeset publish",
+    "test:pack": "node --disable-warning=ExperimentalWarning --test 'test/pack/*.test.js'"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@changesets/cli": "^3.1.0",
     "@elevenlabs/client": "^1.39.1",
     "@vapi-ai/web": "^3.1.1",
     "esbuild": "^0.28.2",

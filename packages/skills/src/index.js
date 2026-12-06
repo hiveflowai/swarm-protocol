@@ -10,7 +10,8 @@ export const SKILL_FILE = 'SKILL.md';
 export const NAME_RE = /^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/;
 export const SWARM_KINDS = ['instructions', 'brand', 'package', 'protocol', 'app'];
 export const VISIBILITY = ['private', 'workspace', 'org', 'public'];
-export const APPLIES_TO = ['all', 'genius', 'flows', 'hiveapps', 'flow-generator', 'voice', 'agents'];
+/** Where a skill is meant to be loaded. Apps may use their own targets; unknown ones only warn. */
+export const APPLIES_TO = ['all', 'agents', 'voice', 'apps', 'build'];
 const MAX_FILE_BYTES = 2_000_000;
 const MAX_FILES = 200;
 const TEXT_EXT = /\.(md|txt|json|ya?ml|csv|js|mjs|ts|py|sh|html|css|svg|xml|toml)$/i;
