@@ -20,7 +20,7 @@ test('published packages install and work in a blank project', { timeout: 240_00
     const tarballs = fs.readdirSync(tgz).map((f) => path.join(tgz, f));
     assert.equal(tarballs.length, fs.readdirSync(path.join(ROOT, 'packages')).length);
     fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({ name: 'blank', private: true, type: 'module' }));
-    run('npm', ['install', '--no-audit', '--no-fund', '--offline', ...tarballs], app);
+    run('npm', ['install', '--no-audit', '--no-fund', '--prefer-offline', ...tarballs], app);
     fs.writeFileSync(path.join(app, 'server.js'), `
 import http from 'node:http';
 import { createSwarmApp } from '@swarmprotocol/server';
