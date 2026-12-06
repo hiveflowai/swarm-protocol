@@ -71,7 +71,7 @@ const app = createSwarmApp({
       name: 'notes_list',
       description: 'List the notes of the current organization',
       readOnly: true,
-      handler: (args, ctx) => db.notes(ctx.tenantId),
+      handler: (ctx) => db.notes(ctx.tenantId),
     }),
     defineTool({
       name: 'note_delete',
@@ -79,7 +79,7 @@ const app = createSwarmApp({
       level: 'sensitive',
       tags: ['delete'], // never by voice
       input: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
-      handler: ({ id }, ctx) => db.deleteNote(ctx.tenantId, id),
+      handler: (ctx, { id }) => db.deleteNote(ctx.tenantId, id),
     }),
   ],
   ui: { sections: [{ id: 'home', label: 'Home' }, { id: 'notes', label: 'Notes' }] },
