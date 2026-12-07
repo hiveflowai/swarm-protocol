@@ -12,6 +12,7 @@ export const DEFAULT_MODELS = {
   anthropic: 'claude-opus-5-5',
   openai: 'gpt-6.2-sol',
   'claude-cli': 'default',
+  hiveflow: 'default',
   mock: 'mock',
 };
 /** What the person picks in a settings screen. */
@@ -19,6 +20,7 @@ export const PROVIDERS = [
   { id: 'anthropic', label: 'Claude (Anthropic API)', env: 'ANTHROPIC_API_KEY', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'], tools: true },
   { id: 'openai', label: 'GPT (OpenAI API)', env: 'OPENAI_API_KEY', models: ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna'], tools: true },
   { id: 'claude-cli', label: 'Claude Code CLI (your subscription, local)', env: null, models: ['default'], tools: 'mcp' },
+  { id: 'hiveflow', label: 'Hiveflow (one key, billed by Hiveflow)', env: 'HIVEFLOW_API_KEY', models: ['default'], tools: true },
   { id: 'mock', label: 'Mock (tests)', env: null, models: ['mock'], tools: true },
 ];
 
@@ -30,11 +32,12 @@ export const PROVIDERS = [
  * Neutral tool: { name, description, input (JSON Schema) }
  */
 export function createLLM(o = {}) {
-  const provider = o.provider || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.OPENAI_API_KEY ? 'openai' : 'claude-cli');
+  const provider = o.provider || (process.env.ANTHROPIC_API_KEY ? 'anthropic' : process.env.OPENAI_API_KEY ? 'openai' : process.env.HIVEFLOW_API_KEY ? 'hiveflow' : 'claude-cli');
   const model = o.model || DEFAULT_MODELS[provider];
   if (provider === 'anthropic') return anthropicProvider({ ...o, model });
   if (provider === 'openai') return openaiProvider({ ...o, model });
   if (provider === 'claude-cli') return claudeCliProvider({ ...o, model });
+  if (provider === 'hiveflow') return hiveflowProvider({ ...o, model });
   if (provider === 'mock') return mockProvider(o);
   throw new TypeError(`unknown LLM provider "${provider}"; use ${PROVIDERS.map((p) => p.id).join(', ')}`);
 }
@@ -125,6 +128,41 @@ function toOpenAI(messages) {
     } else if (m.role === 'tool') for (const r of m.results) out.push({ type: 'function_call_output', call_id: r.id, output: r.output });
   }
   return out;
+}
+
+// ------------------------------------------------------------------ Hiveflow (one API key, billed by Hiveflow)
+// Optional and replaceable like any other provider: Hiveflow picks the model, runs one step and
+// returns the calls; the loop and the tools stay here. Key: an hf_ API key with compute:execute.
+export const HIVEFLOW_DEFAULT_URL = 'https://api.hiveflow.ai';
+function hiveflowProvider({ model, apiKey = process.env.HIVEFLOW_API_KEY, baseUrl = process.env.HIVEFLOW_URL || HIVEFLOW_DEFAULT_URL, fetch: doFetch = (...a) => fetch(...a) }) {
+  const url = `${String(baseUrl).replace(/\/+$/, '')}/api/swarm/llm/step`;
+  return {
+    id: 'hiveflow', model,
+    async turn({ system, messages, tools = [], signal }) {
+      if (!apiKey) throw new SwarmError(500, 'missing_key', 'set HIVEFLOW_API_KEY (or pass apiKey) to use the hiveflow provider');
+      const body = {
+        ...(system ? { system } : {}),
+        ...(model && model !== 'default' ? { model } : {}),
+        tools: tools.map((t) => ({ name: t.name, description: t.description, input: t.input })),
+        messages: messages.map((m) => (m.role === 'assistant' ? { role: 'assistant', text: m.text || '', calls: m.calls || [] } : m.role === 'tool' ? { role: 'tool', results: m.results } : { role: 'user', text: m.text })),
+      };
+      let r;
+      try {
+        r = await doFetch(url, { method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal });
+      } catch (e) {
+        if (e?.name === 'AbortError') throw e;
+        throw new SwarmError(502, 'provider_unreachable', `cannot reach Hiveflow: ${e?.message || e}`);
+      }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const code = r.status === 402 ? 'no_credits' : r.status === 401 ? 'bad_key' : r.status === 403 ? 'missing_scope' : 'provider_error';
+        throw new SwarmError(r.status === 400 ? 400 : 502, code, `Hiveflow: ${j.message || `HTTP ${r.status}`}`);
+      }
+      const d = j.data || {};
+      const calls = (d.calls || []).map((c) => ({ id: c.id, name: c.name, args: c.args || {} }));
+      return { text: d.text || '', calls, stop: calls.length ? 'tools' : 'end', raw: null, usage: { input: d.usage?.inputTokens, output: d.usage?.outputTokens }, model: d.model || model };
+    },
+  };
 }
 
 // ------------------------------------------------------------------ Claude Code CLI (local, no API key)

@@ -19,6 +19,9 @@ metadata:
 | `elevenlabs` | API key + agent id | returned to the agent | Tools must also exist on the agent with the same names and "wait for response" |
 | `openai` | API key | returned (`function_call_output`) | WebRTC, model `gpt-realtime-2.1`, ephemeral client secret |
 | `browser` | nothing | spoken | Web Speech API; local commands, or an LLM agent at `agentUrl` |
+| `hiveflow` | a Hiveflow API key | sent back as context | Optional. Hiveflow signs a Vapi session bound to this origin and bills the minutes; no Vapi account needed. The browser runs it like `vapi` |
+
+Every provider is optional and replaceable: with your own keys you need nothing from Hiveflow, and with no keys the browser voice is free.
 
 ```js
 import { voicePlugin, VoiceMeter } from '@swarmprotocol/voice';
