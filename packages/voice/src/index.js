@@ -9,7 +9,7 @@ export const VOICE_PROVIDERS = {
   vapi: { label: 'Vapi', needs: ['publicKey'], toolResults: 'context', notes: 'client tools cannot return a value; results go back as a system message' },
   elevenlabs: { label: 'ElevenLabs Agents', needs: ['apiKey', 'agentId'], toolResults: 'return', notes: 'client tools must also exist on the agent (same names, "wait for response" ticked)' },
   openai: { label: 'OpenAI Realtime', needs: ['apiKey'], toolResults: 'return', notes: 'WebRTC with an ephemeral client secret; real call/result loop' },
-  hiveflow: { label: 'Hiveflow (one key, billed by Hiveflow)', needs: ['apiKey'], toolResults: 'context', notes: 'Hiveflow signs a Vapi session for this origin and bills the minutes; the browser runs it like vapi' },
+  hiveflow: { label: 'Hiveflow (one key, billed by Hiveflow)', needs: ['apiKey'], toolResults: 'context', notes: 'Hiveflow creates the Vapi call and bills the minutes; the browser only gets the room and joins it (no Vapi key reaches the page)' },
   browser: { label: 'Browser (free)', needs: [], toolResults: 'speak', notes: 'Web Speech API: recognition + speechSynthesis; commands only, no LLM unless agentUrl is set' },
 };
 
@@ -161,11 +161,11 @@ export function voicePlugin(o = {}) {
       });
       const j = await r.json().catch(() => ({}));
       if (r.status === 402) throw new SwarmError(402, 'voice_budget', 'no Hiveflow credits left');
-      if (!r.ok || !j.data?.publicKey) throw new SwarmError(502, 'voice_provider', `Hiveflow refused the session (HTTP ${r.status})`);
+      if (!r.ok || !j.data?.webCall?.webCallUrl) throw new SwarmError(502, 'voice_provider', `Hiveflow refused the session (HTTP ${r.status})`);
       const d = j.data;
-      // the browser runs it with the Vapi SDK; tool calls must reach the page
-      const assistant = { ...d.assistant, clientMessages: d.assistant?.clientMessages || ['transcript', 'tool-calls', 'speech-update', 'status-update'], maxDurationSeconds: Math.min(d.assistant?.maxDurationSeconds || 900, session.maxSeconds) };
-      return { provider: 'vapi', via: 'hiveflow', publicKey: d.publicKey, assistant, hiveflowSession: d.sessionId };
+      // Hiveflow already created the call (assistant, tools as client tools, billing webhook): the browser
+      // joins the room with the Vapi SDK (vapi.reconnect). Hiveflow ends it at its own maxSeconds.
+      return { provider: 'vapi', via: 'hiveflow', webCall: { id: d.webCall.id, webCallUrl: d.webCall.webCallUrl }, hiveflowSession: d.sessionId, maxSeconds: Math.min(d.maxSeconds || session.maxSeconds, session.maxSeconds) };
     }
     throw new SwarmError(400, 'unknown_provider', `unknown voice provider ${id}`);
   }

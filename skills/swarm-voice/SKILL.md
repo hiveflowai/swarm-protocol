@@ -19,7 +19,9 @@ metadata:
 | `elevenlabs` | API key + agent id | returned to the agent | Tools must also exist on the agent with the same names and "wait for response" |
 | `openai` | API key | returned (`function_call_output`) | WebRTC, model `gpt-realtime-2.1`, ephemeral client secret |
 | `browser` | nothing | spoken | Web Speech API; local commands, or an LLM agent at `agentUrl` |
-| `hiveflow` | a Hiveflow API key | sent back as context | Optional. Hiveflow signs a Vapi session bound to this origin and bills the minutes; no Vapi account needed. The browser runs it like `vapi` |
+| `hiveflow` | a Hiveflow API key | sent back as context | Optional. Hiveflow creates the Vapi call (your tools as client tools) and bills the minutes; no Vapi account needed. The browser only gets the room and joins it with `vapi.reconnect()`: no Vapi key reaches the page |
+
+Under a strict CSP (a browser extension, or a page without `unsafe-eval`), Vapi's Daily engine can't be downloaded and evaluated: serve Daily's `call-machine-object-bundle.js` and `audio-processor-bundle.js` (same version as `@daily-co/daily-js`) from your own origin and pass `dailyConfig: { avoidEval: true, bundlePathOverride: '/vendor/daily/' }`.
 
 Every provider is optional and replaceable: with your own keys you need nothing from Hiveflow, and with no keys the browser voice is free.
 

@@ -27,7 +27,7 @@ test.before(async () => {
         return reply(200, { success: true, data: { text: next?.text || '', calls: next?.calls || [], done: !next?.calls?.length, usage: { inputTokens: 10, outputTokens: 2 }, model: 'claude-x' } });
       }
       if (req.url === '/api/swarm/voice/session') {
-        return reply(200, { success: true, data: { provider: 'vapi', publicKey: 'vapi.jwt.for.origin', sessionId: 'hs_1', maxSeconds: 900, assistant: { model: { messages: [{ role: 'system', content: 'x' }], tools: body.tools }, maxDurationSeconds: 900 } } });
+        return reply(200, { success: true, data: { provider: 'vapi', webCall: { id: 'call_1', webCallUrl: 'https://vapi.daily.co/room1' }, sessionId: 'hs_1', maxSeconds: 900, expiresAt: '2099-01-01T00:00:00Z' } });
       }
       reply(404, {});
     });
@@ -86,7 +86,7 @@ test('llm: errors carry a code (no credits, bad key)', async () => {
   await assert.rejects(down.turn({ messages: [{ role: 'user', text: 'x' }], tools: [] }), (e) => e.code === 'provider_unreachable');
 });
 
-test('voice: Hiveflow signs a Vapi session for this origin; the key stays on the server', async () => {
+test('voice: Hiveflow creates the Vapi call; the browser only gets the room', async () => {
   const f = await startFixture({ plugins: [voicePlugin({ providers: { hiveflow: { apiKey: 'hf_test', baseUrl: hfBase } }, default: 'hiveflow', language: 'es' })] });
   try {
     calls.length = 0;
@@ -97,11 +97,12 @@ test('voice: Hiveflow signs a Vapi session for this origin; the key stays on the
     assert.equal(resp.status, 200, JSON.stringify(r));
     assert.equal(r.provider, 'vapi', 'the browser runs it with the Vapi SDK');
     assert.equal(r.via, 'hiveflow');
-    assert.equal(r.publicKey, 'vapi.jwt.for.origin');
-    assert.ok(r.assistant.clientMessages.includes('tool-calls'), 'tool calls reach the page');
+    assert.deepEqual(r.webCall, { id: 'call_1', webCallUrl: 'https://vapi.daily.co/room1' });
+    assert.equal(r.publicKey, undefined, 'no Vapi key reaches the browser');
+    assert.equal(r.assistant, undefined, 'the assistant (and its billing claims) stay at Hiveflow');
     assert.ok(!JSON.stringify(r).includes('hf_test'), 'the Hiveflow key is never sent to the browser');
     const sent = calls.find((c) => c.path === '/api/swarm/voice/session').body;
-    assert.equal(sent.origin, f.base, 'the token is bound to the page origin');
+    assert.equal(sent.origin, f.base, 'Hiveflow records the page origin with the session');
     assert.equal(sent.language, 'es');
     assert.match(sent.system, /You are the voice of Fixture/);
     assert.ok(sent.tools.some((t) => t.name === 'ui_open' && t.parameters));
