@@ -2,17 +2,38 @@
   "name": "@swarmprotocol/server",
   "version": "0.1.0",
   "description": "Swarm Protocol server: one tool pipeline for MCP, REST and voice, with permissions, audit, UI control of the user's open screen, skills and OAuth 2.1.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/server#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/server"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
   "exports": {
     ".": "./src/index.js",
     "./oauth": "./src/oauth.js",
     "./http": "./src/http.js"
   },
-  "files": ["src"],
+  "files": [
+    "src"
+  ],
   "dependencies": {
     "@swarmprotocol/core": "0.1.0",
     "@swarmprotocol/permissions": "0.1.0",
     "@swarmprotocol/skills": "0.1.0"
   },
-  "license": "Apache-2.0"
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

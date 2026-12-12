@@ -46,14 +46,13 @@ Swarm Protocol is a small, open specification plus a reference SDK that answers 
 
 ## Quick start
 
-> Packages are not on npm yet. Clone the repo and use the workspace.
-
 ```bash
-git clone https://github.com/hiveflowai/swarm-protocol.git
-cd swarm-protocol
-npm install
-npm test
+npm install @swarmprotocol/server @swarmprotocol/core   # the server side
+npm install @swarmprotocol/web                          # the page side (optional)
+npx swarm skills install                                # teach your coding agent the protocol
 ```
+
+> Not published yet? Clone the repo, `npm install`, and use the workspace packages.
 
 A complete Swarm app in a few lines:
 
@@ -190,6 +189,19 @@ createSwarmApp({
   })],
 });
 ```
+
+## Updating
+
+All `@swarmprotocol/*` packages share one version and follow [semver](https://semver.org) (while on 0.x, a minor release may include breaking changes; read the [changelog](CHANGELOG.md)).
+
+```bash
+npm install @swarmprotocol/server@latest @swarmprotocol/core@latest   # or let Dependabot/Renovate open the PR
+npx swarm skills install --check   # are your agent's protocol skills current?
+npx swarm skills install           # update them
+npx swarm conformance <url> ...    # confirm your app still conforms
+```
+
+Agents connected to a running Swarm app need nothing: they read the app's manifest (`/.well-known/swarm-app.json`, which states the protocol version) and its skills (`/swarm/skills`) live, so they always see the version the app runs.
 
 ## Documentation
 

@@ -55,7 +55,6 @@ export class UiRelay {
     const deadline = Date.now() + ms;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.waiting.delete(id); reject(new SwarmError(504, 'screen_timeout', 'the screen did not answer in time')); }, ms);
-      timer.unref?.();
       this.waiting.set(id, {
         key: this.screens.key(ctx), screenId: screen.id,
         done: (r) => {

@@ -2,11 +2,48 @@
   "name": "@swarmprotocol/voice",
   "version": "0.1.0",
   "description": "Swarm Protocol voice: Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract. The server hands out short-lived credentials, meters minutes against a budget and builds the voice prompt; the browser runs the call and every tool through the app's permissions.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/voice#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/voice"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
   "type": "module",
-  "exports": { ".": "./src/index.js", "./browser": "./src/browser.js" },
-  "files": ["src"],
-  "dependencies": { "@swarmprotocol/core": "0.1.0", "@swarmprotocol/server": "0.1.0" },
-  "peerDependencies": { "@vapi-ai/web": ">=3.1.0", "@elevenlabs/client": ">=1.39.0" },
-  "peerDependenciesMeta": { "@vapi-ai/web": { "optional": true }, "@elevenlabs/client": { "optional": true } },
-  "license": "Apache-2.0"
+  "exports": {
+    ".": "./src/index.js",
+    "./browser": "./src/browser.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.1.0",
+    "@swarmprotocol/server": "0.1.0"
+  },
+  "peerDependencies": {
+    "@vapi-ai/web": ">=3.1.0",
+    "@elevenlabs/client": ">=1.39.0"
+  },
+  "peerDependenciesMeta": {
+    "@vapi-ai/web": {
+      "optional": true
+    },
+    "@elevenlabs/client": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

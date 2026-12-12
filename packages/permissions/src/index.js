@@ -129,7 +129,6 @@ export class Permissions {
     let timer;
     const answered = new Promise((resolve) => {
       timer = setTimeout(() => { this.pending.delete(id); resolve('timeout'); }, this.waitMs);
-      timer.unref?.();
       this.pending.set(id, { id, ctx, key, event, resolve: (d) => { clearTimeout(timer); resolve(d); } });
     });
     const screens = this.notify(ctx, event) || 0;
