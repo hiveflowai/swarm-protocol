@@ -63,3 +63,19 @@ Inside a hub (an iframe), `listenEmbed(ui, { allowedOrigins })` takes verbs by `
 ## Errors
 
 `invalid_input` (400), `unauthenticated` (401), permission errors (403, see `swarm-permissions`), `no_screen` (409), `screen_timeout` (504), `rate_limited` (429). MCP tool errors come back as results with `isError: true` so the model can read and adapt.
+
+## WebMCP (optional)
+
+Browsers are adding WebMCP (`document.modelContext`, W3C WebML Community Group draft): a page registers tools and in-browser agents call them. Swarm works without it, and supports it when present:
+
+```js
+startSwarmPage({ ..., webmcp: 'auto' })   // default: register when the browser supports WebMCP
+startSwarmPage({ ..., webmcp: 'off' })    // never
+startSwarmPage({ ..., webmcp: { mode: 'on', exclude: ['sim_reset'], exposedTo: ['https://partner.example'] } })
+```
+
+- Tools come from the app's `/api/openapi.json`. Each `execute` posts to `/api/tools/<name>` as `actor: agent` (agent name `webmcp`), so validation, never-by-voice, permissions, the permission card on the page and the audit log all apply. Registering a tool grants nothing.
+- UI verbs (`ui_open`, `ui_click`, …) run on the page itself, with the same rules: `data-swarm-never` controls are refused, `data-swarm-level="sensitive"` ones ask first.
+- `approval_decide`, `permission_set` and `approvals_pending` are never registered.
+- Hints: `readOnlyHint` for `free` tools; `consequentialHint` for `sensitive`, `critical` and tools tagged `delete`, `credentials` or `billing`.
+- Errors are returned as `{ isError: true, error, code }`, not thrown: browsers hide thrown messages from the agent, and the agent needs to tell a denial (`permission_denied`) from a bug.
