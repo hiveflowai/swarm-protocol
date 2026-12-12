@@ -9,7 +9,7 @@ test.after(async () => { await f.close(); });
 const alice = { userId: 'alice', tenantId: 'acme', via: 'token', tokenId: 'k1', actor: 'agent' };
 
 test('providers are listed for a settings screen', () => {
-  assert.deepEqual(PROVIDERS.map((p) => p.id), ['anthropic', 'openai', 'claude-cli', 'mock']);
+  assert.deepEqual(PROVIDERS.map((p) => p.id), ['anthropic', 'openai', 'claude-cli', 'hiveflow', 'mock']);
   assert.throws(() => createLLM({ provider: 'nope' }), /unknown LLM provider/);
 });
 

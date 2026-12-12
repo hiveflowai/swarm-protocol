@@ -27,6 +27,12 @@ async function get(base, path) {
 }
 
 /** Messages sent to the voice model and phrases the browser voice says. Override with createVoice({ strings }). */
+/** Vapi/Daily errors come in many shapes ({ error: { msg } }, { errorMsg }, strings…): always a short string. */
+export function voiceErrorText(e) {
+  const pick = (v) => (typeof v === 'string' && v.trim() ? v : null);
+  return (pick(e) || pick(e?.error?.message) || pick(e?.error?.msg) || pick(e?.error?.errorMsg) || pick(e?.errorMsg) || pick(e?.message) || pick(e?.msg) || 'voice call failed').slice(0, 200);
+}
+
 export const DEFAULT_VOICE_STRINGS = {
   result: (name, text, ok) => `${ok ? 'RESULT' : 'ERROR'} of ${name}: ${text}. Tell the user in one or two sentences.`,
   vapiResult: (name, text) => `RESULT of ${name}: ${text}`,
@@ -57,6 +63,8 @@ export function summarizeResult(name, r) {
  * @param {object} o.ui from @swarmprotocol/web createUi (perform)
  * @param {string} [o.base]
  * @param {{vapi?:any, elevenlabs?:any}} [o.sdk] the SDK classes (new Vapi(key) / Conversation)
+ * @param {object} [o.dailyConfig] Vapi's Daily config; under a strict CSP (e.g. a browser extension) serve
+ *   Daily's bundles yourself: { avoidEval: true, bundlePathOverride: '/vendor/daily/' }
  * @param {(state:string, text?:string)=>void} [o.onState] idle|connecting|listening|speaking|thinking|error
  * @param {(entry:{role:string,text:string})=>void} [o.onTranscript]
  * @param {number} [o.slowAfterMs=6000] tools slower than this answer "working on it" first
@@ -112,13 +120,15 @@ export function createVoice(o) {
     async vapi(cfg) {
       const Vapi = o.sdk?.vapi;
       if (!Vapi) throw new Error('load @vapi-ai/web and pass it as sdk.vapi');
-      const vapi = new Vapi(cfg.publicKey);
+      // via Hiveflow the call already exists: no key, only the room (cfg.webCall)
+      const vapi = new Vapi(cfg.webCall ? '' : cfg.publicKey, undefined, o.dailyConfig);
       const handled = new Set();
       vapi.on('call-start', () => state('listening'));
       vapi.on('speech-start', () => { talking(true); state('speaking'); });
       vapi.on('speech-end', () => { talking(false); state('listening'); });
       vapi.on('call-end', () => stop());
-      vapi.on('error', (e) => { state('error', e?.message || 'voice call failed'); stop(); });
+      // stop() ends in idle: the error goes after it so it stays on screen
+      vapi.on('error', (e) => { const msg = voiceErrorText(e); stop().finally(() => state('error', msg)); });
       vapi.on('message', async (m) => {
         if (m?.type === 'transcript' && m.transcriptType === 'final') transcript(m.role === 'assistant' ? 'assistant' : 'user', m.transcript);
         if (m?.type !== 'tool-calls') return;
@@ -134,7 +144,8 @@ export function createVoice(o) {
           tell(fill(txt.vapiResult, name, r.now));
         }
       });
-      await vapi.start(cfg.assistant);
+      if (cfg.webCall) await vapi.reconnect(cfg.webCall);
+      else await vapi.start(cfg.assistant);
       return {
         inject: (text) => vapi.send({ type: 'add-message', message: { role: 'system', content: text }, triggerResponseEnabled: true }),
         stop: () => vapi.stop(),

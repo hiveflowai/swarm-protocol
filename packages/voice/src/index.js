@@ -9,6 +9,7 @@ export const VOICE_PROVIDERS = {
   vapi: { label: 'Vapi', needs: ['publicKey'], toolResults: 'context', notes: 'client tools cannot return a value; results go back as a system message' },
   elevenlabs: { label: 'ElevenLabs Agents', needs: ['apiKey', 'agentId'], toolResults: 'return', notes: 'client tools must also exist on the agent (same names, "wait for response" ticked)' },
   openai: { label: 'OpenAI Realtime', needs: ['apiKey'], toolResults: 'return', notes: 'WebRTC with an ephemeral client secret; real call/result loop' },
+  hiveflow: { label: 'Hiveflow (one key, billed by Hiveflow)', needs: ['apiKey'], toolResults: 'context', notes: 'Hiveflow creates the Vapi call and bills the minutes; the browser only gets the room and joins it (no Vapi key reaches the page)' },
   browser: { label: 'Browser (free)', needs: [], toolResults: 'speak', notes: 'Web Speech API: recognition + speechSynthesis; commands only, no LLM unless agentUrl is set' },
 };
 
@@ -93,7 +94,7 @@ export function voicePlugin(o = {}) {
   const configured = () => Object.keys(providers).filter((id) => VOICE_PROVIDERS[id] && VOICE_PROVIDERS[id].needs.every((k) => providers[id][k]));
   const voiceTools = (app) => [...app.tools.values()].filter((t) => !skip.has(t.name) && !t.tags.some((x) => app.permissions.voiceBlacklist.has(x)));
 
-  async function mint(id, ctx, app, session) {
+  async function mint(id, ctx, app, session, origin) {
     const p = providers[id];
     const lang = o.language || 'en';
     const base = voicePrompt({ appName: app.info.name, manifest: app.manifest(app.publicUrl || ''), user: ctx, language: lang, extra: o.extraPrompt?.(ctx, app) || '' });
@@ -144,6 +145,28 @@ export function voicePlugin(o = {}) {
       const j = await r.json();
       return { provider: 'openai', clientSecret: j.value, expiresAt: j.expires_at, model, callsUrl: 'https://api.openai.com/v1/realtime/calls', maxSeconds: session.maxSeconds };
     }
+    if (id === 'hiveflow') {
+      const base = String(p.baseUrl || process.env.HIVEFLOW_URL || 'https://api.hiveflow.ai').replace(/\/+$/, '');
+      const r = await doFetch(`${base}/api/swarm/voice/session`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${p.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          origin: p.origin || origin,
+          site: { name: app.info.name },
+          system,
+          language: lang,
+          firstMessage: p.firstMessage ?? o.firstMessage,
+          tools: toolsFor('hiveflow', tools),
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 402) throw new SwarmError(402, 'voice_budget', 'no Hiveflow credits left');
+      if (!r.ok || !j.data?.webCall?.webCallUrl) throw new SwarmError(502, 'voice_provider', `Hiveflow refused the session (HTTP ${r.status})`);
+      const d = j.data;
+      // Hiveflow already created the call (assistant, tools as client tools, billing webhook): the browser
+      // joins the room with the Vapi SDK (vapi.reconnect). Hiveflow ends it at its own maxSeconds.
+      return { provider: 'vapi', via: 'hiveflow', webCall: { id: d.webCall.id, webCallUrl: d.webCall.webCallUrl }, hiveflowSession: d.sessionId, maxSeconds: Math.min(d.maxSeconds || session.maxSeconds, session.maxSeconds) };
+    }
     throw new SwarmError(400, 'unknown_provider', `unknown voice provider ${id}`);
   }
 
@@ -174,7 +197,8 @@ export function voicePlugin(o = {}) {
         if (!configured().includes(id)) return send(res, 400, { error: `voice provider "${id}" is not configured here`, code: 'unknown_provider' });
         const session = meter.start(ctx, id);
         try {
-          const cfg = await mint(id, ctx, app, session);
+          const origin = app.publicUrl || (typeof req.headers.origin === 'string' && /^https?:\/\//.test(req.headers.origin) ? req.headers.origin : `http://${req.headers.host}`);
+          const cfg = await mint(id, ctx, app, session, origin);
           await app.audit.log({ ...ctx, actor: 'user' }, { kind: 'voice', action: 'voice_start', detail: { provider: id, session: session.id } });
           return send(res, 200, { session: session.id, maxSeconds: session.maxSeconds, ...cfg });
         } catch (e) { meter.tick(ctx, session.id, 0, { end: true }); throw e; }

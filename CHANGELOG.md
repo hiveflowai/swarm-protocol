@@ -13,5 +13,6 @@ First preview.
 - Specification as Agent Skills; 30-item conformance checklist and runner.
 - `swarm skills install` ships the protocol skills inside `@swarmprotocol/build` and keeps them up to date in a project.
 - Optional WebMCP bridge in `@swarmprotocol/web` (`webmcp: 'auto' | 'on' | 'off'`): tools registered in `document.modelContext`, every call still through Swarm's permissions.
+- Optional `hiveflow` provider for the LLM and the voice: one Hiveflow API key instead of provider accounts, billed by Hiveflow. Your own keys keep working without it.
 - Release pipeline with changesets; all packages share one version.
 - Example: Investal v2.
