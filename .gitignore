@@ -9,3 +9,4 @@ test-results/
 .DS_Store
 examples/*/data/
 examples/*/web/vendor/
+packages/build/skills/

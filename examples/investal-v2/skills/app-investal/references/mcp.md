@@ -1,6 +1,6 @@
 # Investal over MCP
 
-URL: `http://127.0.0.1:61941/mcp` (Streamable HTTP, stateless). Auth: bearer or oauth2.
+URL: `http://127.0.0.1:60013/mcp` (Streamable HTTP, stateless). Auth: bearer or oauth2.
 
 ## Tools by level
 - **free** (runs at once): `market_quote`, `market_candles`, `market_search`, `market_overview`, `market_analyze`, `market_explain`, `instrument_info`, `asset_classes`, `options_chain`, `news`, `polymarket_list`, `polymarket_market`, `watchlist_get`, `sim_portfolio`, `sim_preview`, `sim_orders`, `sim_trades`, `sim_ledger`, `sim_equity`, `backtest_list`, `backtest_optimize`, `backtest_history`, `coach_lessons`, `coach_rules`, `learn_glossary`, `learn_path`, `tutor_ask`, `repos_catalog`, `app_manifest`, `whoami`, `ui_state`, `ui_open`, `ui_scroll`, `ui_highlight`, `ui_notify`, `approvals_pending`, `permissions_list`, `audit_log`, `skills_list`, `skill_read`, `brain_search`, `brain_read`, `brain_list`
@@ -1512,12 +1512,10 @@ List the skills available here: name, description and kind. Read one with skill_
    "type": "string",
    "enum": [
     "all",
-    "genius",
-    "flows",
-    "hiveapps",
-    "flow-generator",
+    "agents",
     "voice",
-    "agents"
+    "apps",
+    "build"
    ]
   }
  },

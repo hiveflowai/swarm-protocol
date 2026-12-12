@@ -1,6 +1,6 @@
 # Investal API
 
-Every tool is also `POST http://127.0.0.1:61941/api/tools/<tool>` with the same JSON arguments. OpenAPI: http://127.0.0.1:61941/api/openapi.json.
+Every tool is also `POST http://127.0.0.1:60013/api/tools/<tool>` with the same JSON arguments. OpenAPI: http://127.0.0.1:60013/api/openapi.json.
 
 ## Auth
 - Browser: the app's session cookie (same-origin requests only).

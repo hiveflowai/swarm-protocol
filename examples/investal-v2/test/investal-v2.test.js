@@ -116,7 +116,7 @@ test('tutor and agent use the configured model (mock here); settings choose Clau
   assert.equal(a.status, 200, JSON.stringify(a.body));
   assert.deepEqual(a.body.steps.map((s) => s.tool), ['sim_portfolio']);
   const s = await (await fetch(`${base}/api/settings`, { headers: H(alice) })).json();
-  assert.deepEqual(s.llmProviders.map((p) => p.id), ['anthropic', 'openai', 'claude-cli']);
+  assert.deepEqual(s.llmProviders.map((p) => p.id), ['anthropic', 'openai', 'claude-cli', 'hiveflow']);
   let r = await fetch(`${base}/api/settings`, { method: 'PUT', headers: H(alice), body: JSON.stringify({ llm: { provider: 'nope' } }) });
   assert.equal(r.status, 400);
   r = await fetch(`${base}/api/settings`, { method: 'PUT', headers: H(alice), body: JSON.stringify({ llm: { provider: 'openai', model: 'gpt-6.2-sol' } }) });

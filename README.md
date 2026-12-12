@@ -33,7 +33,7 @@ Swarm Protocol is a small, open specification plus a reference SDK that answers 
 
 | | |
 |---|---|
-| 🔌 **MCP + REST from one definition** | Define a tool once; it is served over MCP (Streamable HTTP), REST and OpenAPI. |
+| 🔌 **MCP + REST from one definition** | Define a tool once; it is served over MCP (Streamable HTTP), REST and OpenAPI — and, optionally, to in-browser agents through [WebMCP](https://github.com/webmachinelearning/webmcp). |
 | ✋ **Permissions the person controls** | Four risk levels (`free`, `write`, `sensitive`, `critical`). *Allow once / always / deny*, per user and organization. Agents can never approve. Critical actions need a click. |
 | 🖥️ **The open screen as an interface** | Agents read and drive the page through seven UI verbs (`state`, `open`, `set`, `click`, `scroll`, `highlight`, `notify`), with acknowledgements. Controls the AI must never touch are marked in HTML. |
 | 🎙️ **Voice, any provider** | Vapi, ElevenLabs, OpenAI Realtime or the browser's own speech, behind one contract. Credentials are minted server-side. Deleting, credentials and billing are never allowed by voice. Minutes are metered. |
@@ -46,14 +46,13 @@ Swarm Protocol is a small, open specification plus a reference SDK that answers 
 
 ## Quick start
 
-> Packages are not on npm yet. Clone the repo and use the workspace.
-
 ```bash
-git clone https://github.com/hiveflowai/swarm-protocol.git
-cd swarm-protocol
-npm install
-npm test
+npm install @swarmprotocol/server @swarmprotocol/core   # the server side
+npm install @swarmprotocol/web                          # the page side (optional)
+npx swarm skills install                                # teach your coding agent the protocol
 ```
+
+> Not published yet? Clone the repo, `npm install`, and use the workspace packages.
 
 A complete Swarm app in a few lines:
 
@@ -71,7 +70,7 @@ const app = createSwarmApp({
       name: 'notes_list',
       description: 'List the notes of the current organization',
       readOnly: true,
-      handler: (args, ctx) => db.notes(ctx.tenantId),
+      handler: (ctx) => db.notes(ctx.tenantId),
     }),
     defineTool({
       name: 'note_delete',
@@ -79,7 +78,7 @@ const app = createSwarmApp({
       level: 'sensitive',
       tags: ['delete'], // never by voice
       input: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
-      handler: ({ id }, ctx) => db.deleteNote(ctx.tenantId, id),
+      handler: (ctx, { id }) => db.deleteNote(ctx.tenantId, id),
     }),
   ],
   ui: { sections: [{ id: 'home', label: 'Home' }, { id: 'notes', label: 'Notes' }] },
@@ -190,6 +189,19 @@ createSwarmApp({
   })],
 });
 ```
+
+## Updating
+
+All `@swarmprotocol/*` packages share one version and follow [semver](https://semver.org) (while on 0.x, a minor release may include breaking changes; read the [changelog](CHANGELOG.md)).
+
+```bash
+npm install @swarmprotocol/server@latest @swarmprotocol/core@latest   # or let Dependabot/Renovate open the PR
+npx swarm skills install --check   # are your agent's protocol skills current?
+npx swarm skills install           # update them
+npx swarm conformance <url> ...    # confirm your app still conforms
+```
+
+Agents connected to a running Swarm app need nothing: they read the app's manifest (`/.well-known/swarm-app.json`, which states the protocol version) and its skills (`/swarm/skills`) live, so they always see the version the app runs.
 
 ## Documentation
 
