@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/conformance",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The Swarm Protocol functional checklist and a runner that checks a live app against it and writes a report.",
   "keywords": [
     "swarm-protocol",
@@ -26,7 +26,7 @@
     "checklist.json"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.2.0"
+    "@swarmprotocol/core": "0.3.0"
   },
   "engines": {
     "node": ">=22.13"
