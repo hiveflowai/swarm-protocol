@@ -22,12 +22,12 @@ function setup(store = new MemoryStore(), { screens = 1, waitMs = 2000 } = {}) {
 const nextApproval = (events) => new Promise((ok) => { const t = setInterval(() => { const e = events.find((x) => x.type === 'approval' && !x.seen); if (e) { e.seen = true; clearInterval(t); ok(e); } }, 5); });
 
 for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => new SqliteStore(':memory:')]]) {
-  test(`[${name}] defaults: free allow, write allow, sensitive ask, critical ask`, () => {
+  test(`[${name}] defaults: free allow, write allow, sensitive ask, critical ask`, async () => {
     const { perms } = setup(mk());
-    assert.equal(perms.get(agent, 'whatever'), 'allow');
-    assert.equal(perms.get(agent, 'note_write'), 'allow');
-    assert.equal(perms.get(agent, 'sim_order'), 'ask');
-    assert.equal(perms.get(agent, 'broker_order'), 'ask');
+    assert.equal(await perms.get(agent, 'whatever'), 'allow');
+    assert.equal(await perms.get(agent, 'note_write'), 'allow');
+    assert.equal(await perms.get(agent, 'sim_order'), 'ask');
+    assert.equal(await perms.get(agent, 'broker_order'), 'ask');
   });
 
   test(`[${name}] once / always / deny from the card`, async () => {
@@ -38,14 +38,14 @@ for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => 
     assert.equal(ev.canAllowAlways, true);
     await perms.decide(user, ev.id, 'once');
     assert.equal(await p, 'once');
-    assert.equal(perms.get(agent, 'sim_order'), 'ask');
+    assert.equal(await perms.get(agent, 'sim_order'), 'ask');
     p = perms.require(agent, 'sim_order');
     ev = await nextApproval(events);
     await perms.decide(user, ev.id, 'always');
     assert.equal(await p, 'always');
-    assert.equal(perms.get(agent, 'sim_order'), 'allow');
+    assert.equal(await perms.get(agent, 'sim_order'), 'allow');
     assert.equal(await perms.require(agent, 'sim_order'), 'allow');
-    perms.set(user, 'sim_order', 'ask');
+    await perms.set(user, 'sim_order', 'ask');
     p = perms.require(agent, 'sim_order');
     ev = await nextApproval(events);
     await perms.decide(user, ev.id, 'deny');
@@ -54,7 +54,7 @@ for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => 
 
   test(`[${name}] critical: no always, never by voice approval, only a click on the screen`, async () => {
     const { perms, events } = setup(mk());
-    assert.throws(() => perms.set(user, 'broker_order', 'allow'), { code: 'critical_always_asks' });
+    await assert.rejects(perms.set(user, 'broker_order', 'allow'), { code: 'critical_always_asks' });
     const p = perms.require(agent, 'broker_order', { summary: 'buy 10 TSLA real' });
     const ev = await nextApproval(events);
     assert.equal(ev.canAllowAlways, false);
@@ -81,7 +81,7 @@ for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => 
     await assert.rejects(perms.require(voice, 'note_delete'), { code: 'not_by_voice' });
     await assert.rejects(perms.require(voice, 'api_key_set'), { code: 'not_by_voice' });
     await assert.rejects(perms.require(voice, 'anything', { tags: ['billing'] }), { code: 'not_by_voice' });
-    perms.set(user, 'note_delete', 'allow');
+    await perms.set(user, 'note_delete', 'allow');
     await assert.rejects(perms.require(voice, 'note_delete'), { code: 'not_by_voice' });
     assert.equal(await perms.require(agent, 'note_delete'), 'allow');
     assert.equal(await perms.require(voice, 'note_write'), 'allow');
@@ -90,16 +90,16 @@ for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => 
   test(`[${name}] nobody to ask → immediate 403; approver polling lets it wait; timeout`, async () => {
     const { perms } = setup(mk(), { screens: 0, waitMs: 80 });
     await assert.rejects(perms.require(agent, 'sim_order'), { code: 'no_screen_to_approve' });
-    perms.approverPolled(hub);
+    await perms.approverPolled(hub);
     await assert.rejects(perms.require(agent, 'sim_order'), { code: 'approval_timeout' });
   });
 
-  test(`[${name}] only the user loosens settings; an approver token may tighten`, () => {
+  test(`[${name}] only the user loosens settings; an approver token may tighten`, async () => {
     const { perms } = setup(mk());
-    assert.throws(() => perms.set(agent, 'sim_order', 'allow'), { code: 'only_user' });
-    assert.throws(() => perms.set({ ...hub, actor: 'voice' }, 'sim_order', 'allow'), { code: 'only_user' });
-    assert.deepEqual(perms.set({ ...hub, actor: 'voice' }, 'sim_order', 'deny'), { key: 'sim_order', value: 'deny' });
-    const l = perms.list(user);
+    await assert.rejects(perms.set(agent, 'sim_order', 'allow'), { code: 'only_user' });
+    await assert.rejects(perms.set({ ...hub, actor: 'voice' }, 'sim_order', 'allow'), { code: 'only_user' });
+    assert.deepEqual(await perms.set({ ...hub, actor: 'voice' }, 'sim_order', 'deny'), { key: 'sim_order', value: 'deny' });
+    const l = await perms.list(user);
     assert.equal(l.find((x) => x.key === 'sim_order').value, 'deny');
     assert.equal(l.find((x) => x.key === 'note_delete').voiceAllowed, false);
   });
@@ -116,7 +116,7 @@ for (const [name, mk] of [['memory', () => new MemoryStore()], ['sqlite', () => 
     await audit.log({ ...agent, tenantId: 't2' }, { kind: 'tool', action: 'other tenant' });
     assert.deepEqual(await audit.verify('t1'), { ok: true, count: 20 });
     assert.deepEqual(await audit.verify('t2'), { ok: true, count: 1 });
-    const list = audit.list('t1', { limit: 5 });
+    const list = await audit.list('t1', { limit: 5 });
     assert.equal(list.length, 5);
     assert.equal(list[0].seq, 20);
     assert.equal(list[0].detail.password, '•••');

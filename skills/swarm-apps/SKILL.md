@@ -27,6 +27,18 @@ metadata:
 
 `auth(req)` is your own sign-in: return `{ userId, tenantId, via: 'session' }` for the browser, `{ …, via: 'token', tokenId, approver }` for API tokens, or `null`. Session writes must be same-origin (CSRF check). Use `allowedHosts` for local apps (DNS rebinding) and a `SqliteStore` (or your database) in production.
 
+### Several instances (serverless, replicas)
+
+Open screens, UI acks and pending approvals live in the process by default. On Vercel, Netlify, Lambda or any app with more than one instance, the screen's stream, the agent's call, the screen's answer and the person's decision can land on different instances: without shared state the call answers `no_screen` (or waits for a card nobody can answer). Pass a shared adapter and a shared store:
+
+```js
+import { connectRedis } from '@swarmprotocol/redis';          // + npm install ioredis
+const redis = await connectRedis(process.env.REDIS_URL);       // any Redis 6.2+ over TCP (Upstash works)
+createSwarmApp({ …, shared: redis.shared, store: redis.store });
+```
+
+Every instance then finds the person's screens, any instance can take a screen's ack or a decision and hand it to the waiting call (the first answer wins), "always" holds everywhere, and the audit log stays one hash chain. On serverless, also route every Swarm path (`/mcp`, `/api/tools/*`, `/api/openapi.json`, `/.well-known/swarm-app.json`, `/swarm/*`) to one function, and give `/swarm/events` the longest duration the platform allows: the page reconnects when it is cut.
+
 ## The screen
 
 The AI does not click pixels. The page lists its controls and runs verbs for it:

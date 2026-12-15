@@ -168,6 +168,7 @@ Every call carries a context: **who** (`userId`, `tenantId`), **as what** (`user
 | [`@swarmprotocol/core`](packages/core) | Constants, `defineTool`, JSON Schema validation, protocol schemas |
 | [`@swarmprotocol/server`](packages/server) | `createSwarmApp`: MCP, REST/OpenAPI, screen channel, approvals, audit, OAuth 2.1 |
 | [`@swarmprotocol/permissions`](packages/permissions) | Levels, decisions, voice rules, hash-chained audit (memory or SQLite) |
+| [`@swarmprotocol/redis`](packages/redis) | Several instances (serverless, replicas): shared screens, acks, approvals, permissions and audit in Redis |
 | [`@swarmprotocol/web`](packages/web) | Browser side: control inventory, UI verbs, permission card, iframe embedding |
 | [`@swarmprotocol/voice`](packages/voice) | Vapi, ElevenLabs, OpenAI Realtime and browser speech behind one contract |
 | [`@swarmprotocol/llm`](packages/llm) | Claude, GPT, Claude CLI and mock providers; a permission-aware agent loop |
