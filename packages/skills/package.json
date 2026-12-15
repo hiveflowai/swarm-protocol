@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/skills",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Swarm Protocol skills: parse, validate, load progressively, import and export Agent Skills (SKILL.md) with swarm.* metadata.",
   "keywords": [
     "swarm-protocol",
@@ -24,7 +24,7 @@
     "src"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0",
+    "@swarmprotocol/core": "0.2.0",
     "yaml": "2.9.1"
   },
   "engines": {

@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Swarm Protocol server: one tool pipeline for MCP, REST and voice, with permissions, audit, UI control of the user's open screen, skills and OAuth 2.1.",
   "keywords": [
     "swarm-protocol",
@@ -26,9 +26,9 @@
     "src"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0",
-    "@swarmprotocol/permissions": "0.1.0",
-    "@swarmprotocol/skills": "0.1.0"
+    "@swarmprotocol/core": "0.2.0",
+    "@swarmprotocol/permissions": "0.2.0",
+    "@swarmprotocol/skills": "0.2.0"
   },
   "engines": {
     "node": ">=22.13"

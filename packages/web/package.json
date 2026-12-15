@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Swarm Protocol for the browser: the control inventory, UI verbs with ack, the permission card, the screen connection and the embed transport. No build step, no dependencies.",
   "keywords": [
     "swarm-protocol",
