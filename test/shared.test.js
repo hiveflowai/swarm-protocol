@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MemorySpace, memoryShared, randomId } from '@swarmprotocol/core';
 import { MemoryStore } from '@swarmprotocol/permissions';
+import { voicePlugin, VoiceMeter } from '@swarmprotocol/voice';
 import { startFixture, fakeScreen, callTool, session } from './helpers/fixture.js';
 
 const backends = [['memory', async () => {
@@ -30,7 +31,8 @@ let a, b, c, be;
 const t = (name, fn) => test(`[${label}] ${name}`, fn);
 test.before(async () => {
   be = await backend();
-  const mk = async () => startFixture({ appOptions: await be.make() });
+  // each instance has its own voice meter object, as each serverless copy would
+  const mk = async () => startFixture({ appOptions: await be.make(), plugins: [voicePlugin({ providers: { browser: {} }, meter: new VoiceMeter({ creditsPerMinute: 1, budget: () => 15 }) })] });
   [a, b, c] = await Promise.all([mk(), mk(), mk()]);
 });
 test.after(async () => { await Promise.all([a, b, c].map((x) => x.close())); await be.close(); });
@@ -125,5 +127,22 @@ t('"always" saved on one instance is honored by the others; the audit chain stay
   await Promise.all([a, b, c].flatMap((x) => [1, 2, 3].map((i) => callTool(x.base, 't-agent', 'note_write', { id: `n${i}`, text: 'x' }))));
   const v = await (await fetch(`${b.base}/swarm/audit/verify`, { headers: session() })).json();
   assert.equal(v.ok, true);
+});
+
+t('a voice session started on one instance is metered on another and ended on a third', async () => {
+  const st = await fetch(`${a.base}/swarm/voice/session`, { method: 'POST', headers: session(), body: '{"provider":"browser"}' });
+  assert.equal(st.status, 200);
+  const { session: id } = await st.json();
+  await wait(1100);
+  const tick = await fetch(`${b.base}/swarm/voice/usage`, { method: 'POST', headers: session(), body: JSON.stringify({ session: id, seconds: 1 }) });
+  assert.equal(tick.status, 200, await tick.clone().text());
+  const bob = await fetch(`${c.base}/swarm/voice/usage`, { method: 'POST', headers: session('s-bob'), body: JSON.stringify({ session: id, seconds: 1 }) });
+  assert.equal(bob.status, 404);
+  const done = await (await fetch(`${c.base}/swarm/voice/usage`, { method: 'POST', headers: session(), body: JSON.stringify({ session: id, seconds: 1, end: true }) })).json();
+  assert.equal(done.seconds, 1);
+  const again = await fetch(`${a.base}/swarm/voice/usage`, { method: 'POST', headers: session(), body: JSON.stringify({ session: id, seconds: 1 }) });
+  assert.equal(again.status, 404, 'an ended session is gone everywhere');
+  const cfg = await (await fetch(`${b.base}/swarm/voice/config`, { headers: session() })).json();
+  assert.ok(cfg.remainingCredits < 15, 'usage counted once for every instance');
 });
 }

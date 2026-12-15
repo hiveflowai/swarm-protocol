@@ -43,33 +43,59 @@ Messages may arrive while you speak: RESULT (a tool finished), PROGRESS (an agen
 
 /** Minutes and credits per tenant. Swap `store` for a database in production. */
 export class VoiceMeter {
-  constructor({ creditsPerMinute = 0.15, budget = () => Infinity, store = new Map() } = {}) {
-    this.rate = creditsPerMinute; this.budget = budget; this.store = store; this.sessions = new Map();
+  /**
+   * @param {object} [o]
+   * @param {number} [o.creditsPerMinute]
+   * @param {(ctx)=>number} [o.budget] credits per tenant for the period
+   * @param {Map|{get,set}} [o.store] usage per tenant (sync Map or async store)
+   * @param {import('@swarmprotocol/core').SharedRuntime} [o.shared] several instances: sessions and usage
+   *   live in the shared space (voicePlugin attaches the app's own when not given)
+   */
+  constructor({ creditsPerMinute = 0.15, budget = () => Infinity, store = new Map(), shared = null } = {}) {
+    this.rate = creditsPerMinute; this.budget = budget; this.store = store; this.sessions = new Map(); this.shared = shared;
   }
-  used(tenantId) { return this.store.get(tenantId ?? '-') || { seconds: 0, credits: 0 }; }
-  remaining(ctx) { return Math.max(0, this.budget(ctx) - this.used(ctx.tenantId).credits); }
-  start(ctx, provider) {
-    if (this.remaining(ctx) < this.rate) throw new SwarmError(402, 'voice_budget', 'no voice minutes left this period');
+  #sk(id) { return this.shared.k('voice', id); }
+  async #getSession(id) { return this.shared ? this.shared.s.get(this.#sk(id)) : this.sessions.get(id); }
+  async #putSession(s) { if (this.shared) await this.shared.s.set(this.#sk(s.id), s, SESSION_TTL_MS); else this.sessions.set(s.id, s); }
+  async #dropSession(id) { if (this.shared) await this.shared.s.take(this.#sk(id)); else this.sessions.delete(id); }
+  async used(tenantId) {
+    const k = tenantId ?? '-';
+    const u = this.shared ? await this.shared.s.get(this.shared.k('voiceuse', k)) : await this.store.get(k);
+    return u || { seconds: 0, credits: 0 };
+  }
+  async #setUsed(tenantId, u) {
+    const k = tenantId ?? '-';
+    if (this.shared) await this.shared.s.set(this.shared.k('voiceuse', k), u);
+    else await this.store.set(k, u);
+  }
+  async remaining(ctx) { return Math.max(0, this.budget(ctx) - (await this.used(ctx.tenantId)).credits); }
+  async start(ctx, provider) {
+    const left = await this.remaining(ctx);
+    if (left < this.rate) throw new SwarmError(402, 'voice_budget', 'no voice minutes left this period');
     const id = randomId('vs_');
-    this.sessions.set(id, { id, ctx, provider, startedAt: Date.now(), seconds: 0 });
-    return { id, maxSeconds: Math.floor((this.remaining(ctx) / this.rate) * 60) };
+    await this.#putSession({ id, ctx: { userId: ctx.userId, tenantId: ctx.tenantId ?? null }, provider, startedAt: Date.now(), seconds: 0 });
+    return { id, maxSeconds: Math.floor((left / this.rate) * 60) };
   }
   /** The browser reports elapsed seconds (heartbeat or end). Only grows; billed in whole seconds. */
-  tick(ctx, id, seconds, { end = false } = {}) {
-    const s = this.sessions.get(id);
-    if (!s || s.ctx.userId !== ctx.userId || s.ctx.tenantId !== ctx.tenantId) throw new SwarmError(404, 'no_session', 'no such voice session');
+  async tick(ctx, id, seconds, { end = false } = {}) {
+    const s = await this.#getSession(id);
+    if (!s || s.ctx.userId !== ctx.userId || (s.ctx.tenantId ?? null) !== (ctx.tenantId ?? null)) throw new SwarmError(404, 'no_session', 'no such voice session');
     const cap = Math.ceil((Date.now() - s.startedAt) / 1000) + 5; // cannot report more than wall-clock time
     const next = Math.min(Math.max(s.seconds, Math.floor(Number(seconds) || 0)), cap);
     const delta = next - s.seconds;
     s.seconds = next;
-    const u = this.used(ctx.tenantId);
+    // one browser reports one session in order, so read-then-write per session is enough here
+    const u = await this.used(ctx.tenantId);
     const credits = Math.round((delta / 60) * this.rate * 1e6) / 1e6;
-    this.store.set(ctx.tenantId ?? '-', { seconds: u.seconds + delta, credits: Math.round((u.credits + credits) * 1e6) / 1e6 });
-    if (end) this.sessions.delete(id);
-    const left = this.remaining(ctx);
+    await this.#setUsed(ctx.tenantId, { seconds: u.seconds + delta, credits: Math.round((u.credits + credits) * 1e6) / 1e6 });
+    if (end) await this.#dropSession(id);
+    else await this.#putSession(s);
+    const left = await this.remaining(ctx);
     return { seconds: s.seconds, credits, remaining: left, stop: left <= 0 };
   }
 }
+
+const SESSION_TTL_MS = 6 * 3600_000;
 
 /**
  * The plugin. Providers are configured on the server; the browser only gets what it needs to start.
@@ -176,6 +202,7 @@ export function voicePlugin(o = {}) {
     manifest: (m) => ({ ...m, voice: { ...(m.voice || {}), providers: configured(), default: o.default && configured().includes(o.default) ? o.default : configured()[0] } }),
     routes: async (req, res, url, app) => {
       if (!url.pathname.startsWith('/swarm/voice')) return false;
+      if (!meter.shared && app.shared) meter.shared = app.shared; // several instances: share sessions and usage
       const ctx = await app.authenticate(req);
       if (!ctx) return send(res, 401, { error: 'sign in first', code: 'unauthenticated' });
       if (ctx.via !== 'session') return send(res, 403, { error: 'voice starts from the app screen', code: 'session_only' });
@@ -187,7 +214,7 @@ export function voicePlugin(o = {}) {
           providers: list.map((id) => ({ id, label: VOICE_PROVIDERS[id].label, toolResults: VOICE_PROVIDERS[id].toolResults })),
           default: o.default && list.includes(o.default) ? o.default : list[0] || null,
           language: o.language || 'en',
-          remainingCredits: meter.remaining(ctx), creditsPerMinute: meter.rate,
+          remainingCredits: await meter.remaining(ctx), creditsPerMinute: meter.rate,
           tools: voiceTools(app).map((t) => ({ name: t.name, instant: t.instant, level: t.level })),
         });
       }
@@ -195,17 +222,17 @@ export function voicePlugin(o = {}) {
         const b = await readBody(req, 4e3);
         const id = String(b.provider || o.default || configured()[0] || '');
         if (!configured().includes(id)) return send(res, 400, { error: `voice provider "${id}" is not configured here`, code: 'unknown_provider' });
-        const session = meter.start(ctx, id);
+        const session = await meter.start(ctx, id);
         try {
           const origin = app.publicUrl || (typeof req.headers.origin === 'string' && /^https?:\/\//.test(req.headers.origin) ? req.headers.origin : `http://${req.headers.host}`);
           const cfg = await mint(id, ctx, app, session, origin);
           await app.audit.log({ ...ctx, actor: 'user' }, { kind: 'voice', action: 'voice_start', detail: { provider: id, session: session.id } });
           return send(res, 200, { session: session.id, maxSeconds: session.maxSeconds, ...cfg });
-        } catch (e) { meter.tick(ctx, session.id, 0, { end: true }); throw e; }
+        } catch (e) { await meter.tick(ctx, session.id, 0, { end: true }).catch(() => {}); throw e; }
       }
       if (req.method === 'POST' && p === '/swarm/voice/usage') {
         const b = await readBody(req, 4e3);
-        const r = meter.tick(ctx, String(b.session || ''), b.seconds, { end: !!b.end });
+        const r = await meter.tick(ctx, String(b.session || ''), b.seconds, { end: !!b.end });
         if (b.end) await app.audit.log({ ...ctx, actor: 'user' }, { kind: 'voice', action: 'voice_end', detail: { session: b.session, seconds: r.seconds } });
         return send(res, 200, r);
       }
