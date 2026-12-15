@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Swarm Protocol core: shared vocabulary, JSON Schema validation, tool definitions, errors and the event hub.",
   "keywords": [
     "swarm-protocol",

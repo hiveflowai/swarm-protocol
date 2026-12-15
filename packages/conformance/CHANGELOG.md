@@ -1,5 +1,16 @@
 # @swarmprotocol/conformance
 
+## 0.3.0
+
+### Minor Changes
+
+- b69fd3f: New check U6 (should): with one screen open, `swarm conformance` calls `ui_state` many times (`repeat`, default 20) and asks for 4 approvals in a row; every call must reach the screen. It fails on serverless or replicas without shared state. The `swarm-apps` skill adds guidance for agents that run inside the person's browser: run UI verbs through the page's WebMCP tools when present.
+
+### Patch Changes
+
+- Updated dependencies [740bfd8]
+  - @swarmprotocol/core@0.3.0
+
 ## 0.2.0
 
 ### Patch Changes
