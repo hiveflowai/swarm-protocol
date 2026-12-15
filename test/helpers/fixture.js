@@ -46,7 +46,7 @@ export async function startFixture(opts = {}) {
 }
 
 /** A headless "screen": listens on /swarm/events and answers UI verbs and approvals with handlers. */
-export function fakeScreen(base, { sid = 's-alice', device = 'web', onUi = () => ({ ok: true }), onApproval } = {}) {
+export function fakeScreen(base, { sid = 's-alice', device = 'web', onUi = () => ({ ok: true }), onApproval, answerBase = base } = {}) {
   const ctrl = new AbortController();
   const events = [];
   let screenId = null;
@@ -72,11 +72,11 @@ export function fakeScreen(base, { sid = 's-alice', device = 'web', onUi = () =>
             if (ev.type === 'ready') { screenId = ev.screenId; resolveReady(); }
             if (ev.type === 'ui') {
               const result = await onUi(ev);
-              await fetch(`${base}/swarm/ui/${ev.id}`, { method: 'POST', headers: { cookie: `sid=${sid}`, 'x-swarm': '1', 'content-type': 'application/json' }, body: JSON.stringify(result) });
+              await fetch(`${answerBase}/swarm/ui/${ev.id}`, { method: 'POST', headers: { cookie: `sid=${sid}`, 'x-swarm': '1', 'content-type': 'application/json' }, body: JSON.stringify(result) });
             }
             if (ev.type === 'approval' && onApproval) {
               const d = await onApproval(ev);
-              if (d) await fetch(`${base}/swarm/approvals/${ev.id}`, { method: 'POST', headers: { cookie: `sid=${sid}`, 'x-swarm': '1', 'content-type': 'application/json' }, body: JSON.stringify({ decision: d, via: 'click' }) });
+              if (d) await fetch(`${answerBase}/swarm/approvals/${ev.id}`, { method: 'POST', headers: { cookie: `sid=${sid}`, 'x-swarm': '1', 'content-type': 'application/json' }, body: JSON.stringify({ decision: d, via: 'click' }) });
             }
           }
         }

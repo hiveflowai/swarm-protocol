@@ -25,6 +25,9 @@ test('published packages install and work in a blank project', { timeout: 240_00
 import http from 'node:http';
 import { createSwarmApp } from '@swarmprotocol/server';
 import { defineTool } from '@swarmprotocol/core';
+import { redisShared, RedisStore, connectRedis } from '@swarmprotocol/redis';
+if (typeof redisShared !== 'function' || typeof RedisStore !== 'function') throw new Error('redis package exports');
+await connectRedis('redis://127.0.0.1:1').then(() => { throw new Error('should need ioredis'); }, (e) => { if (!/ioredis/.test(e.message)) throw e; });
 const notes = new Map([['n1', 'hello']]);
 const app = createSwarmApp({
   name: 'Notes',

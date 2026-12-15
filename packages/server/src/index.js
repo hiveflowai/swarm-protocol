@@ -2,7 +2,7 @@
 // against the person's permissions (allow once / always / deny), run, and written to the audit log, whether it
 // came from Claude over MCP, the voice in the browser, or a hub (an approver client the person trusts).
 import {
-  PROTOCOL, UI_VERBS, SwarmError, defineTool, assertValid, describeCall, normalizeActor, EventHub,
+  PROTOCOL, UI_VERBS, SwarmError, defineTool, assertValid, describeCall, normalizeActor, EventHub, SharedRuntime,
 } from '@swarmprotocol/core';
 import { Permissions, Audit, MemoryStore } from '@swarmprotocol/permissions';
 import { Screens, UiRelay } from './relay.js';
@@ -30,7 +30,11 @@ const header = (req, names) => names.map((n) => req.headers[n]).find((v) => v);
  * @param {(req) => Promise<object|null>|object|null} o.auth the app's own sign-in: a browser session
  *   returns { userId, tenantId, via: 'session', email }, an API token returns { userId, tenantId,
  *   via: 'token', tokenId, approver }. OAuth bearer tokens are resolved before this when `oauth` is set.
- * @param {object} [o.store] permissions + audit store (MemoryStore by default; use SqliteStore in production)
+ * @param {object} [o.store] permissions + audit store (MemoryStore by default; SqliteStore for one process,
+ *   RedisStore from @swarmprotocol/redis for several instances)
+ * @param {object} [o.shared] shared-state adapter (redisShared() from @swarmprotocol/redis, or memoryShared()) for
+ *   apps that run as several instances (serverless, replicas): open screens, UI acks and pending approvals
+ *   are found from any instance. Without it they live in this process only.
  * @param {object} [o.oauth] an OAuthServer
  * @param {(req) => object|null} [o.currentUser] signed-in person for the OAuth consent screen
  * @param {string} [o.loginUrl] where to send someone who must sign in (OAuth); gets ?next=
@@ -49,20 +53,21 @@ export function createSwarmApp(o) {
   if (!o?.name) throw new TypeError('createSwarmApp: name is required');
   if (typeof o.auth !== 'function') throw new TypeError('createSwarmApp: auth(req) is required');
   const store = o.store || new MemoryStore();
-  const screens = new Screens();
+  const shared = o.shared ? (o.shared instanceof SharedRuntime ? o.shared : new SharedRuntime(o.shared, { prefix: o.sharedPrefix })) : null;
+  const screens = new Screens({ shared });
   const hub = o.hub || new EventHub();
-  const audit = o.audit || new Audit({ store, onEntry: (e) => { if (e.userId) screens.broadcast({ userId: e.userId, tenantId: e.tenantId }, { type: 'audit', entry: e }); } });
+  const audit = o.audit || new Audit({ store, onEntry: (e) => { if (e.userId) screens.broadcast({ userId: e.userId, tenantId: e.tenantId }, { type: 'audit', entry: e }).catch(() => {}); } });
   const permissions = o.permissions || new Permissions({
-    store, audit, waitMs: o.approvalWaitMs,
-    notify: (ctx, ev) => screens.broadcast(ctx, ev) + (hub.emit(ctx.userId, ctx.tenantId, ev) ? 0 : 0),
+    store, audit, waitMs: o.approvalWaitMs, shared,
+    notify: async (ctx, ev) => { hub.emit(ctx.userId, ctx.tenantId, ev); return screens.broadcast(ctx, ev); },
   });
-  const relay = new UiRelay(screens, { timeouts: o.ui?.timeouts });
+  const relay = new UiRelay(screens, { timeouts: o.ui?.timeouts, shared });
   const limiter = new RateLimit(o.rateLimit);
   const ui = { transport: ['server'], ops: [], sections: [], remoteUiLevel: 'sensitive', ...(o.ui || {}) };
   const app = {
     info: { name: o.name, version: o.version || '0.1.0', title: o.title, description: o.description || '' },
     publicUrl: o.publicUrl || null,
-    store, screens, relay, hub, audit, permissions, skills: o.skills || null, oauth: o.oauth || null,
+    store, shared, screens, relay, hub, audit, permissions, skills: o.skills || null, oauth: o.oauth || null,
     plugins: o.plugins || [],
     tools: new Map(),
   };
@@ -265,24 +270,25 @@ async function route(app, o, req, res, url) {
     if (!ctx) return;
     res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
     const write = (ev) => res.write(`data: ${JSON.stringify(ev)}\n\n`);
-    const screen = app.screens.add(ctx, { send: write, device: String(url.searchParams.get('device') || 'web').slice(0, 20), label: String(url.searchParams.get('label') || '').slice(0, 60) });
+    let closed = false;
+    const screen = await app.screens.add(ctx, { send: write, device: String(url.searchParams.get('device') || 'web').slice(0, 20), label: String(url.searchParams.get('label') || '').slice(0, 60) });
     const off = app.hub.subscribe(ctx.userId, ctx.tenantId, (ev) => { if (ev.type !== 'approval' && ev.type !== 'approval-done') write(ev); });
-    write({ type: 'ready', screenId: screen.id, protocol: PROTOCOL, pending: app.permissions.pendingFor(ctx) });
-    const beat = setInterval(() => res.write(': ping\n\n'), 25_000);
+    const beat = setInterval(() => { res.write(': ping\n\n'); app.screens.refresh(ctx, screen.id).catch(() => {}); }, 25_000);
     beat.unref?.();
-    req.on('close', () => { clearInterval(beat); off(); app.screens.remove(ctx, screen.id); });
+    req.on('close', () => { closed = true; clearInterval(beat); off(); app.screens.remove(ctx, screen.id).catch(() => {}); });
+    if (!closed) write({ type: 'ready', screenId: screen.id, protocol: PROTOCOL, pending: await app.permissions.pendingFor(ctx) });
     return;
   }
   if (m === 'POST' && p === '/swarm/screen/active') {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
     const b = await readBody(req, 4e3);
-    return send(res, 200, { ok: app.screens.touch(ctx, String(b.screenId || '')) });
+    return send(res, 200, { ok: await app.screens.touch(ctx, String(b.screenId || '')) });
   }
   if (m === 'POST' && p.startsWith('/swarm/ui/')) {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
-    const ok = app.relay.answer(ctx, decodeURIComponent(p.slice('/swarm/ui/'.length)), await readBody(req, 2e6));
+    const ok = await app.relay.answer(ctx, decodeURIComponent(p.slice('/swarm/ui/'.length)), await readBody(req, 2e6));
     return send(res, ok ? 200 : 404, { ok });
   }
 
@@ -290,8 +296,8 @@ async function route(app, o, req, res, url) {
   if (m === 'GET' && p === '/swarm/approvals') {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
-    if (ctx.approver) app.permissions.approverPolled(ctx);
-    return send(res, 200, app.permissions.pendingFor(ctx));
+    if (ctx.approver) await app.permissions.approverPolled(ctx);
+    return send(res, 200, await app.permissions.pendingFor(ctx));
   }
   if (m === 'POST' && p === '/swarm/approvals/request') {
     // the page asks before the AI presses a delicate control (ui:<key>)
@@ -315,18 +321,18 @@ async function route(app, o, req, res, url) {
   if (m === 'GET' && p === '/swarm/permissions') {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
-    return send(res, 200, app.permissions.list(ctx));
+    return send(res, 200, await app.permissions.list(ctx));
   }
   if (m === 'PUT' && p.startsWith('/swarm/permissions/')) {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
     const b = await readBody(req, 4e3);
-    return send(res, 200, app.permissions.set(ctx, decodeURIComponent(p.slice('/swarm/permissions/'.length)), String(b.value || '')));
+    return send(res, 200, await app.permissions.set(ctx, decodeURIComponent(p.slice('/swarm/permissions/'.length)), String(b.value || '')));
   }
   if (m === 'GET' && p === '/swarm/audit') {
     const ctx = await requireUser(app, req, res);
     if (!ctx) return;
-    return send(res, 200, app.audit.list(ctx.tenantId, { limit: Math.min(+url.searchParams.get('limit') || 100, 500), beforeSeq: +url.searchParams.get('before') || undefined }));
+    return send(res, 200, await app.audit.list(ctx.tenantId, { limit: Math.min(+url.searchParams.get('limit') || 100, 500), beforeSeq: +url.searchParams.get('before') || undefined }));
   }
   if (m === 'GET' && p === '/swarm/audit/verify') {
     const ctx = await requireUser(app, req, res);
@@ -389,7 +395,7 @@ function builtinTools(app, ui, o) {
     defineTool({
       name: 'whoami', readOnly: true, instant: true, label: 'Who am I',
       description: 'Who is calling: user, organization, actor (user, voice or agent) and whether this connection may approve permissions.',
-      handler: (ctx) => ({ userId: ctx.userId, tenantId: ctx.tenantId, actor: ctx.actor, via: ctx.via, approver: !!ctx.approver, agentId: ctx.agentId, screens: app.screens.list(ctx).map((s) => ({ device: s.device, label: s.label, activeAt: s.activeAt })) }),
+      handler: async (ctx) => ({ userId: ctx.userId, tenantId: ctx.tenantId, actor: ctx.actor, via: ctx.via, approver: !!ctx.approver, agentId: ctx.agentId, screens: (await app.screens.list(ctx)).map((s) => ({ device: s.device, label: s.label, activeAt: s.activeAt })) }),
     }),
     verbTool('state', { level: 'free', description: 'What the user sees right now on their open screen: the section, its panels and every control (id, kind, label, value). Use the ids with ui_set and ui_click.', input: { type: 'object', properties: { all: { type: 'boolean', description: 'include menus and headers' }, device }, additionalProperties: false } }),
     verbTool('open', { level: 'free', phrases: ['open…', 'take me to…', 'show me…'], description: `Open a section of the app on the user's screen${sectionIds.length ? ` (${sectionIds.join(', ')})` : ''}, optionally with an item id or params.`, input: { type: 'object', required: ['section'], properties: { section: sectionIds.length ? { type: 'string', enum: sectionIds } : { type: 'string' }, id: { type: 'string' }, params: { type: 'object' }, device }, additionalProperties: false } }),
@@ -401,7 +407,7 @@ function builtinTools(app, ui, o) {
     defineTool({
       name: 'approvals_pending', readOnly: true, instant: true, label: 'Pending permissions',
       description: 'What is waiting for the user\'s permission right now. A hub that may approve polls this.',
-      handler: (ctx) => { if (ctx.approver) app.permissions.approverPolled(ctx); return app.permissions.pendingFor(ctx); },
+      handler: async (ctx) => { if (ctx.approver) await app.permissions.approverPolled(ctx); return app.permissions.pendingFor(ctx); },
     }),
     defineTool({
       name: 'approval_decide', level: 'write', instant: true, label: 'Answer a permission',

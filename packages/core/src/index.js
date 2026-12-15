@@ -255,3 +255,4 @@ export function describeCall(tool, args) {
   const parts = Object.entries(args || {}).filter(([, v]) => v !== undefined && typeof v !== 'object').slice(0, 6).map(([k, v]) => `${k}: ${String(v).slice(0, 60)}`);
   return `${tool.label}${parts.length ? ` (${parts.join(', ')})` : ''}`.slice(0, 400);
 }
+export * from './shared.js';
