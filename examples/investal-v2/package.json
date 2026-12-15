@@ -6,13 +6,13 @@
   "type": "module",
   "scripts": { "start": "node --disable-warning=ExperimentalWarning bin/investal-v2.js", "vendor": "node scripts/vendor.js" },
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0",
-    "@swarmprotocol/server": "0.1.0",
-    "@swarmprotocol/permissions": "0.1.0",
-    "@swarmprotocol/skills": "0.1.0",
-    "@swarmprotocol/brain": "0.1.0",
-    "@swarmprotocol/voice": "0.1.0",
-    "@swarmprotocol/llm": "0.1.0",
-    "@swarmprotocol/web": "0.1.0"
+    "@swarmprotocol/core": "0.2.0",
+    "@swarmprotocol/server": "0.2.0",
+    "@swarmprotocol/permissions": "0.2.0",
+    "@swarmprotocol/skills": "0.2.0",
+    "@swarmprotocol/brain": "0.2.0",
+    "@swarmprotocol/voice": "0.2.0",
+    "@swarmprotocol/llm": "0.2.0",
+    "@swarmprotocol/web": "0.2.0"
   }
 }

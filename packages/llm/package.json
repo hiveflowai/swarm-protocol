@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/llm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Swarm Protocol LLM layer: Claude, GPT, the Claude CLI or a mock behind one interface, and a provider-neutral agent loop where every tool call passes the app's permissions.",
   "keywords": [
     "swarm-protocol",
@@ -24,7 +24,7 @@
     "src"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0"
+    "@swarmprotocol/core": "0.2.0"
   },
   "peerDependencies": {
     "@anthropic-ai/sdk": ">=1.17.0",
