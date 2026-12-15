@@ -18,9 +18,8 @@ person controls. Follow these steps in order. Ask the person only when a step sa
 
    Add `@swarmprotocol/voice` if the app should talk, `@swarmprotocol/brain` if it should keep a shared knowledge base.
 
-   If the packages are not on npm yet, clone `https://github.com/hiveflowai/swarm-protocol`, run
-   `npm install`, pack every package with `npm pack -w ./packages/<name> --pack-destination <app>/vendor/swarmprotocol`,
-   install the tarballs in the app and commit them, then run `npx swarm skills install`.
+   If the app runs as several instances (Vercel or another serverless host, or replicas), also add
+   `@swarmprotocol/redis ioredis` and a Redis (Upstash works): see "Several instances" in `swarm-apps`.
 
 ## 2. Learn the protocol
 
