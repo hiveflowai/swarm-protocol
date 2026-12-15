@@ -1,5 +1,15 @@
 # @swarmprotocol/build
 
+## 0.3.1
+
+### Patch Changes
+
+- 5cd1e32: swarm-build skill: install from npm (tarballs only for unreleased changes); add `@swarmprotocol/redis` for apps with several instances.
+- @swarmprotocol/conformance@0.3.1
+  - @swarmprotocol/core@0.3.1
+  - @swarmprotocol/llm@0.3.1
+  - @swarmprotocol/skills@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
