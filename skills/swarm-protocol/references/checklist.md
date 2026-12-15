@@ -34,6 +34,7 @@ swarm conformance https://app.example.com --token <agent token> --cookie "sid=�
 | U3 | ui | must | auto | Only the same user can answer a screen request — another user's session posts to /swarm/ui/<id> → 404 |
 | U4 | ui | must | manual | Controls have stable ids (data-swarm) and passwords, keys and the permission card are never touchable by the AI — open the app, call ui_state, check blocked controls |
 | U5 | ui | should | manual | The person sees what the AI touches (highlight with 'voice'/'agent' label) and an activity log — drive ui_click by voice and watch the screen |
+| U6 | ui | should | auto | Screen requests and permission cards work whichever server instance each request lands on — With one screen open, call ui_state 20 times and ask for 4 approvals in a row; every call must reach the screen. Fails on serverless or replicas without shared state (createSwarmApp({ shared, store }), e.g. @swarmprotocol/redis) |
 | L1 | audit | must | auto | Writes and permission decisions are in the audit log with actor (user, voice, agent) — GET /swarm/audit after the checks above |
 | L2 | audit | must | auto | The audit hash chain verifies — GET /swarm/audit/verify → ok |
 | V1 | voice | should | auto | Voice config lists providers and never offers blacklisted tools to the voice — GET /swarm/voice/config with the session |
