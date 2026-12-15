@@ -22,17 +22,16 @@ Read this whole skill, then `swarm-protocol` (overview), `swarm-apps`, `swarm-pe
 
 ### Getting the packages
 
-Until `@swarmprotocol/*` is on npm, install it from tarballs:
+The packages are on npm (Node >= 22.13). All `@swarmprotocol/*` packages share one version: install the same version of each.
 
 ```bash
-# in a clone of swarm-protocol (Node >= 22.13)
-for d in packages/*; do npm pack -w ./$d --pack-destination ../my-app/vendor/swarmprotocol; done
-# in the app
-npm install ./vendor/swarmprotocol/*.tgz
-npx swarm skills install          # copies these skills to .claude/skills
+npm install @swarmprotocol/server @swarmprotocol/core @swarmprotocol/build
+npm install @swarmprotocol/voice                 # if the app talks
+npm install @swarmprotocol/redis ioredis         # if it runs as several instances (serverless, replicas)
+npx swarm skills install                         # copies these skills to .claude/skills
 ```
 
-Commit the tarballs (or add a script that rebuilds them) so the app's deploy can install without access to this repository. Once the packages are on npm, replace them with normal versions.
+To try an unreleased change, pack the packages from a clone of this repository (`npm pack -w ./packages/<name>`) and install the tarballs; go back to npm versions once it is released.
 
 ### Levels for common operations
 
