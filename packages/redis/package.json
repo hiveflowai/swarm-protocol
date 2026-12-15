@@ -1,0 +1,45 @@
+{
+  "name": "@swarmprotocol/redis",
+  "version": "0.2.0",
+  "description": "Swarm Protocol on several instances (serverless, replicas): shared open screens, UI acks, pending approvals, permissions and the audit log in Redis.",
+  "keywords": [
+    "swarm-protocol",
+    "mcp",
+    "ai-agents",
+    "redis",
+    "serverless"
+  ],
+  "homepage": "https://github.com/hiveflowai/swarm-protocol/tree/main/packages/redis#readme",
+  "bugs": "https://github.com/hiveflowai/swarm-protocol/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hiveflowai/swarm-protocol.git",
+    "directory": "packages/redis"
+  },
+  "license": "Apache-2.0",
+  "author": "The Swarm Protocol Authors",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@swarmprotocol/core": "0.2.0"
+  },
+  "peerDependencies": {
+    "ioredis": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "ioredis": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

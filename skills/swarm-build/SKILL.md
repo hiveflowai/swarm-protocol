@@ -93,3 +93,5 @@ For an existing app, also:
 - the report lists each tool with its level, what was left out and why, and the conformance result.
 
 Do not deploy to production as part of adopting: open a pull request and let the owner deploy.
+
+If the app runs as several instances (serverless functions such as Vercel, or replicas), it needs shared state before UI verbs and approvals work reliably: see "Several instances" in `swarm-apps`. A sign that it is missing: `ui_*` calls answer `no_screen` some of the time while the page is open.

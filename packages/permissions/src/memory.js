@@ -10,7 +10,13 @@ export class MemoryStore {
   }
   #chain(t) { const k = t ?? '-'; if (!this.audit.has(k)) this.audit.set(k, []); return this.audit.get(k); }
   auditLast(tenantId) { const c = this.#chain(tenantId); return c[c.length - 1] || null; }
-  auditAppend(entry) { this.#chain(entry.tenantId).push(structuredClone(entry)); }
+  /** Appends only if the entry follows the last one; false when another writer took that seq. */
+  auditAppend(entry) {
+    const c = this.#chain(entry.tenantId);
+    if (entry.seq !== (c[c.length - 1]?.seq || 0) + 1) return false;
+    c.push(structuredClone(entry));
+    return true;
+  }
   auditList(tenantId, { limit = 100, beforeSeq } = {}) {
     const c = this.#chain(tenantId).filter((e) => !beforeSeq || e.seq < beforeSeq);
     return c.slice(-Math.min(limit, 1000)).reverse().map((e) => structuredClone(e));

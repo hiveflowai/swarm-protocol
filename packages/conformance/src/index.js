@@ -78,6 +78,7 @@ class Screen {
  * @param {Record<string,string>} o.session headers of a signed-in browser session (e.g. { cookie })
  * @param {Record<string,string>} [o.otherSession] headers of another user of the same organization
  * @param {string} [o.approverToken] a token marked "may approve"
+ * @param {number} [o.repeat=20] ui_state calls for U6 (several instances)
  * @param {(line:string)=>void} [o.log]
  */
 export async function runConformance(o) {
@@ -232,8 +233,31 @@ export async function runConformance(o) {
       const r = await json(await rest('/api/tools/ui_notify', { headers: { ...S, 'swarm-actor': 'voice' }, body: { text: 'Swarm conformance' } }));
       set('U3', forged === 404 && !r.forged, `other user got HTTP ${forged}`);
     });
+    await guard('U6', async () => {
+      // On serverless or replicas each request may land on another instance; only shared state
+      // (createSwarmApp({ shared, store })) lets all of them find this screen and its answers.
+      const n = Math.max(2, Number(o.repeat) || 20);
+      screen.onUi = () => ({ ok: true, conformance: true });
+      screen.onApproval = () => 'once';
+      let ui = 0;
+      let cards = 0;
+      const misses = {};
+      for (let i = 0; i < n; i++) {
+        const r = await rest('/api/tools/ui_state', { headers: { ...S, 'swarm-actor': 'voice' }, body: {} });
+        if (r.ok) ui += 1;
+        else { const b = await json(r); misses[b.code || r.status] = (misses[b.code || r.status] || 0) + 1; }
+      }
+      for (let i = 0; i < 4; i++) {
+        const r = await ask(agent, { key: `${key}-instances`, level: 'sensitive', label: 'Swarm conformance test' });
+        const b = await json(r);
+        if (r.ok && b.decision === 'once') cards += 1;
+        else misses[b.code || r.status] = (misses[b.code || r.status] || 0) + 1;
+      }
+      const miss = Object.entries(misses).map(([k, v]) => `${k}×${v}`).join(' ');
+      set('U6', ui === n && cards === 4, `ui ${ui}/${n}, approvals ${cards}/4${miss ? ` (${miss}): use shared state for several instances` : ''}`);
+    });
   } catch (e) {
-    for (const id of ['S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'U2', 'U3']) if (results.get(id).status === 'skip') set(id, false, `screen: ${e.message}`);
+    for (const id of ['S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'U2', 'U3', 'U6']) if (results.get(id).status === 'skip') set(id, false, `screen: ${e.message}`);
   } finally { screen?.close(); }
 
   await guard('L1', async () => {

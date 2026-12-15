@@ -28,7 +28,7 @@ test('Claude Code, as a real MCP client, uses a Swarm app: reads, writes, and th
     const out = await runAgent({ llm, app: f.app, ctx: { userId: 'alice', tenantId: 'acme', via: 'token' }, prompt: 'Using the app tools: list the notes, then create a note with id "live-test" and text "hello from claude", then try to delete the note "n1". Report briefly what happened with each step.' });
     assert.equal(f.notes.get('live-test')?.text, 'hello from claude', `Claude did not write the note. Said: ${out.text.slice(0, 400)}`);
     assert.ok(f.notes.has('n1'), 'the delete must not run without the person');
-    const audit = f.app.audit.list('acme', { limit: 50 });
+    const audit = await f.app.audit.list('acme', { limit: 50 });
     assert.ok(audit.some((e) => e.action === 'note_write' && e.actor === 'agent' && e.result === 'ok'));
     assert.ok(audit.some((e) => e.action === 'note_delete' && e.result === 'denied'), JSON.stringify(audit.map((e) => [e.action, e.result])));
   } finally { await f.close(); }

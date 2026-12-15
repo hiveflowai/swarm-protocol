@@ -27,6 +27,18 @@ metadata:
 
 `auth(req)` is your own sign-in: return `{ userId, tenantId, via: 'session' }` for the browser, `{ …, via: 'token', tokenId, approver }` for API tokens, or `null`. Session writes must be same-origin (CSRF check). Use `allowedHosts` for local apps (DNS rebinding) and a `SqliteStore` (or your database) in production.
 
+### Several instances (serverless, replicas)
+
+Open screens, UI acks and pending approvals live in the process by default. On Vercel, Netlify, Lambda or any app with more than one instance, the screen's stream, the agent's call, the screen's answer and the person's decision can land on different instances: without shared state the call answers `no_screen` (or waits for a card nobody can answer). Pass a shared adapter and a shared store:
+
+```js
+import { connectRedis } from '@swarmprotocol/redis';          // + npm install ioredis
+const redis = await connectRedis(process.env.REDIS_URL);       // any Redis 6.2+ over TCP (Upstash works)
+createSwarmApp({ …, shared: redis.shared, store: redis.store });
+```
+
+Every instance then finds the person's screens, any instance can take a screen's ack or a decision and hand it to the waiting call (the first answer wins), "always" holds everywhere, and the audit log stays one hash chain. Check it with `swarm conformance`: item U6 calls the screen and asks for approvals many times in a row and fails when requests land on instances that do not share state. On serverless, also route every Swarm path (`/mcp`, `/api/tools/*`, `/api/openapi.json`, `/.well-known/swarm-app.json`, `/swarm/*`) to one function, and give `/swarm/events` the longest duration the platform allows: the page reconnects when it is cut.
+
 ## The screen
 
 The AI does not click pixels. The page lists its controls and runs verbs for it:
@@ -79,3 +91,14 @@ startSwarmPage({ ..., webmcp: { mode: 'on', exclude: ['sim_reset'], exposedTo: [
 - `approval_decide`, `permission_set` and `approvals_pending` are never registered.
 - Hints: `readOnlyHint` for `free` tools; `consequentialHint` for `sensitive`, `critical` and tools tagged `delete`, `credentials` or `billing`.
 - Errors are returned as `{ isError: true, error, code }`, not thrown: browsers hide thrown messages from the agent, and the agent needs to tell a denial (`permission_denied`) from a bug.
+
+### Agents that run inside the person's browser
+
+A browser extension or built-in browser agent already sits next to the open page. It SHOULD run UI verbs (`ui_*`, and the app's screen tools when the page registers them) through the page's WebMCP tools when they are there, and use the app's REST or MCP endpoints for everything else:
+
+- The verb runs on the page that is open, with no server round trip, so it works even when the app runs as several instances without shared state, and it is faster.
+- The page's rules still apply: `data-swarm-never` controls are refused and `data-swarm-level="sensitive"` controls ask first; the highlight shows the agent's label.
+- If the page has no WebMCP tools (the browser lacks WebMCP or the app set `webmcp: 'off'`), fall back to REST with the person's session.
+- Voice stays on REST: WebMCP cannot say `actor: voice`, and the never-by-voice rule depends on it.
+
+Apps still need shared state for agents outside the browser (see "Several instances").
