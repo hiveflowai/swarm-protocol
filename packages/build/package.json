@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/build",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "swarm CLI: doctor (what an app is missing to speak Swarm Protocol), the app skill generator (API, MCP, UI and voice explained to the LLM), OpenAPI → tools, skill validation and the conformance runner.",
   "keywords": [
     "swarm-protocol",
@@ -29,10 +29,10 @@
     "skills"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.3.0",
-    "@swarmprotocol/skills": "0.3.0",
-    "@swarmprotocol/conformance": "0.3.0",
-    "@swarmprotocol/llm": "0.3.0"
+    "@swarmprotocol/core": "0.3.1",
+    "@swarmprotocol/skills": "0.3.1",
+    "@swarmprotocol/conformance": "0.3.1",
+    "@swarmprotocol/llm": "0.3.1"
   },
   "engines": {
     "node": ">=22.13"
