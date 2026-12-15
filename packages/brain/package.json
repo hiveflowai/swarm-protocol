@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/brain",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Swarm Protocol brain: one markdown brain per organization with private notes per person, frontmatter, [[wikilinks]], backlinks, search and brain_* tools that respect visibility and permissions.",
   "keywords": [
     "swarm-protocol",
@@ -24,7 +24,7 @@
     "src"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0",
+    "@swarmprotocol/core": "0.3.0",
     "yaml": "2.9.1"
   },
   "engines": {

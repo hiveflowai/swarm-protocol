@@ -1,6 +1,6 @@
 {
   "name": "@swarmprotocol/voice",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Swarm Protocol voice: Vapi, ElevenLabs, OpenAI Realtime or the browser behind one contract. The server hands out short-lived credentials, meters minutes against a budget and builds the voice prompt; the browser runs the call and every tool through the app's permissions.",
   "keywords": [
     "swarm-protocol",
@@ -25,8 +25,8 @@
     "src"
   ],
   "dependencies": {
-    "@swarmprotocol/core": "0.1.0",
-    "@swarmprotocol/server": "0.1.0"
+    "@swarmprotocol/core": "0.3.0",
+    "@swarmprotocol/server": "0.3.0"
   },
   "peerDependencies": {
     "@vapi-ai/web": ">=3.1.0",
