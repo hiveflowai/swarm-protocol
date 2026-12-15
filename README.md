@@ -44,6 +44,14 @@ Swarm Protocol is a small, open specification plus a reference SDK that answers 
 | 📚 **Docs as Agent Skills** | The whole spec is written as `SKILL.md` files, so any LLM can load it and build with it. |
 | ✅ **Conformance suite** | A 30-item functional checklist and a runner that tells you whether your app speaks the protocol. |
 
+## Add it to your app
+
+Tell your coding agent (Claude Code, Cursor, Codex…), from your app's folder:
+
+> Follow https://github.com/hiveflowai/swarm-protocol/blob/main/adopt.md to add Swarm Protocol to this app.
+
+It installs the packages and the protocol skills, shows you a plan of tools and permission levels, builds it step by step and checks it with the conformance suite. It never deploys.
+
 ## Quick start
 
 ```bash
